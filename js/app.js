@@ -25,12 +25,12 @@ const charger = (url) => {
   if (!cacheJSON.has(url)) cacheJSON.set(url, fetch(url).then((r) => { if (!r.ok) throw new Error(url); return url.endsWith('.txt') ? r.text() : r.json(); }).catch((e) => { cacheJSON.delete(url); throw e; }));
   return cacheJSON.get(url);
 };
-let VERSIONS = [], LIVRES = [], MOTS = [], PAR_V = {}, PAR_L = {}, MOTS_PAR_NUM = {};
+let CONFIG = {}, VERSIONS = [], LIVRES = [], MOTS = [], PAR_V = {}, PAR_L = {}, MOTS_PAR_NUM = {};
 const livreDe = (code) => PAR_L[code];
 const publie = (m) => m.video && m.sortie <= AUJ;
 
 async function init() {
-  [VERSIONS, LIVRES, MOTS] = await Promise.all([charger('data/bibles/versions.json'), charger('data/bibles/livres.json'), charger('data/mots.json')]);
+  [VERSIONS, LIVRES, MOTS, CONFIG] = await Promise.all([charger('data/bibles/versions.json'), charger('data/bibles/livres.json'), charger('data/mots.json'), charger('config.json').catch(() => ({}))]);
   PAR_V = Object.fromEntries(VERSIONS.map((v) => [v.id, v]));
   PAR_L = Object.fromEntries(LIVRES.map((l) => [l.code, l]));
   for (const m of MOTS) for (const n of m.strong) (MOTS_PAR_NUM[n] ??= []).push(m);
@@ -712,6 +712,10 @@ function pageProjet() {
   </div></section>`;
   animer();
 }
+function zeffyEmbed(url) {
+  const m = String(url || '').match(/^https:\/\/www\.zeffy\.com\/(?:([a-z]{2}-[A-Za-z]{2})\/)?(?:embed\/)?(donation-form|ticketing|peer-to-peer)\/([\w-]+)/);
+  return m ? `https://www.zeffy.com/${m[1] || 'fr-CA'}/embed/${m[2]}/${m[3]}` : null;
+}
 function pageSoutenir() {
   app.innerHTML = `
   <section class="bandeau-page"><div class="contenu grille-2" style="align-items:start">
@@ -747,6 +751,13 @@ function pageSoutenir() {
   $$('[data-m]').forEach((b) => (b.onclick = () => { m = b.dataset.m === 'autre' ? 'autre' : +b.dataset.m; $$('[data-m]').forEach((x) => x.setAttribute('aria-pressed', x === b)); maj(); }));
   $$('[data-fq]').forEach((b) => (b.onclick = () => { fq = b.dataset.fq; $$('[data-fq]').forEach((x) => x.setAttribute('aria-pressed', x === b)); maj(); }));
   $('#don-go').onclick = () => { $('#don-avis').hidden = false; };
+  const z = zeffyEmbed(CONFIG.zeffy);
+  if (z) {
+    $('#don').classList.add('don-zeffy');
+    $('#don').innerHTML = `<h3>Faire un don</h3>
+      <iframe title="Formulaire de don sécurisé (Zeffy)" src="${esc(z)}" allowpaymentrequest allow="payment" loading="lazy"></iframe>
+      <p class="note">Paiement sécurisé par Zeffy. Reçu envoyé par courriel. <a href="${esc(CONFIG.zeffy)}" target="_blank" rel="noopener">Ouvrir le formulaire dans une page</a></p>`;
+  }
 }
 function pageVersions() {
   app.innerHTML = `<div class="page">
