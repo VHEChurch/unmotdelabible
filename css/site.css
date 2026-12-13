@@ -490,3 +490,43 @@ body.lecture { background: var(--l-fond); }
 }
 .don-zeffy iframe { display: block; width: 100%; height: 820px; border: 0; margin-top: 18px; border-radius: 14px; background: #fff; }
 .don-zeffy .note a { color: var(--braise-f); }
+
+/* ---- Texte original mot à mot (hébreu, grec) ---- */
+.v.orig { display: block; margin: 0 0 1.1em; line-height: 1; }
+.v.orig .vn { margin-right: 10px; }
+.v.orig.heb .vn { margin: 0 0 0 10px; }
+.ow { display: inline-flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 7px 7px; margin: 0 1px 6px; border-radius: 10px; cursor: pointer; vertical-align: top; text-align: center; transition: background .15s; border-bottom: 2px solid transparent; }
+.ow:hover { background: color-mix(in srgb, var(--l-accent) 12%, transparent); }
+.ow.actif { background: color-mix(in srgb, var(--l-accent) 22%, transparent); }
+.ow.vid { border-bottom-color: var(--l-or); }
+.ow b { font-family: var(--grec); font-weight: 500; font-size: 1.32em; line-height: 1.15; color: var(--l-texte); }
+.v.heb .ow b { font-family: var(--hebreu); font-size: 1.45em; }
+.ow i { font-style: normal; font-family: var(--sans); font-size: .62em; color: var(--l-accent); letter-spacing: .01em; }
+.ow em { font-style: normal; font-family: var(--sans); font-size: .62em; color: color-mix(in srgb, var(--l-texte) 62%, transparent); max-width: 9.5em; line-height: 1.2; direction: ltr; }
+.ow small { font-family: var(--sans); font-size: .55em; color: color-mix(in srgb, var(--l-texte) 45%, transparent); }
+.ow em:empty { display: none; }
+.cel-b .v.orig, .cel-a .v.orig { margin: 0; }
+
+/* ---- Fiche Strong ---- */
+.p-ligne { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; }
+.p-nature { font-family: var(--sans); font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--encre); background: var(--or); border-radius: 999px; padding: 3px 10px; }
+.p-sens { font-family: var(--titre); font-size: 1.9rem; line-height: 1.05; letter-spacing: .01em; text-transform: uppercase; color: var(--papier); margin: 14px 0 2px; }
+.p-forme { margin-top: 18px; padding: 14px 16px; border-radius: 14px; background: rgba(255,91,46,.09); border: 1px solid rgba(255,91,46,.28); }
+.p-forme > span { font-size: 1.6rem; line-height: 1.2; display: block; }
+.p-forme p { margin: 6px 0 0; font-size: .86rem; color: var(--clair-2); }
+.p-forme p b { color: var(--braise); }
+.p-attente { font-style: italic; color: var(--clair-3); }
+.p-origine a { text-decoration: none; border-bottom: 1px solid rgba(244,190,79,.4); }
+.p-origine small { font-family: var(--sans); font-size: .72rem; color: var(--clair-3); }
+.occ a .forme { font-style: normal; color: var(--clair); font-size: 1rem; margin-right: 6px; }
+.occ a .forme.hebreu { direction: rtl; }
+
+/* ---- Liens vers les versions sous licence ---- */
+.externes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 34px 0 6px; padding-top: 18px; border-top: 1px solid var(--l-filet); font-family: var(--sans); }
+.externes span { font-size: .74rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: color-mix(in srgb, var(--l-texte) 55%, transparent); width: 100%; }
+.externes a { font-size: .82rem; font-weight: 600; text-decoration: none; color: var(--l-texte); border: 1px solid var(--l-filet); border-radius: 999px; padding: 6px 12px; transition: border-color .15s, color .15s; }
+.externes a:hover { border-color: var(--l-accent); color: var(--l-accent); }
+.externes a i { font-style: normal; margin-left: 5px; opacity: .6; }
+.toutes .externes { margin: 0 0 18px; padding: 0 0 16px; border-top: 0; border-bottom: 1px solid var(--filet); }
+.toutes .externes span { color: var(--clair-3); }
+.toutes .externes a { color: var(--clair-2); border-color: var(--filet); }

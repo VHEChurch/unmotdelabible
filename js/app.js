@@ -1,3 +1,4 @@
+import { morphFr } from './morph.js?v=3';
 // Un mot de la Bible · site
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -39,7 +40,7 @@ async function init() {
 }
 
 // ---------- Préférences ----------
-const PREF_DEF = { v: 'lsg', v2: null, livre: 'JHN', chap: 1, strong: false, numeros: false, theme: 'papier', taille: 1.22, mise: 'auto', jesus: true, copieNum: true, copieRef: 'fin', copieGuil: true };
+const PREF_DEF = { v: 'lsg', v2: null, livre: 'JHN', chap: 1, strong: false, numeros: false, theme: 'papier', taille: 1.22, mise: 'auto', jesus: true, copieNum: true, copieRef: 'fin', copieGuil: true, strongSrc: 'org' };
 const pref = { ...PREF_DEF, ...JSON.parse(localStorage.getItem('umb-lecteur') || '{}') };
 const sauver = () => localStorage.setItem('umb-lecteur', JSON.stringify(pref));
 document.documentElement.dataset.theme = pref.theme;
@@ -71,10 +72,16 @@ const refTxt = (code, c, vs) => {
 };
 
 // ---------- Texte ----------
-const brut = (x) => (typeof x === 'string' ? x : x?.t ?? '');
+const brut = (x) => (typeof x === 'string' ? x : Array.isArray(x) ? x.map((w) => w[0]).join(' ') : x?.t ?? '');
 const plat = (x) => brut(x).replace(/⟦([^|⟧]*)\|[^⟧]*⟧/g, '$1').replace(/[⟨⟩]/g, '');
 const aVideo = (nums) => nums.some((n) => MOTS_PAR_NUM[n]?.some(publie));
+let GLOSES = {};
+const NB_FR = () => VERSIONS.filter((v) => !v.original).length;
+function htmlOrig(x, { numeros = false } = {}) {
+  return x.map(([w, tr, s, m]) => `<span class="ow${aVideo([s]) ? ' vid' : ''}" data-s="${s}" data-m="${esc(m)}" data-w="${esc(w)}"><b>${esc(w)}</b><i>${esc(tr)}</i><em>${esc(GLOSES[s] ?? '')}</em>${numeros ? `<small>${s}</small>` : ''}</span>`).join(' ');
+}
 function htmlTexte(x, { strong = false, numeros = false } = {}) {
+  if (Array.isArray(x)) return htmlOrig(x, { numeros });
   let s = esc(brut(x));
   s = s.replace(/⟦([^|⟧]*)\|([^⟧]*)⟧/g, (m, mot, nums) => {
     if (!strong) return mot;
@@ -149,7 +156,7 @@ function accueil() {
       <div>
         <span class="surtitre">La Bible en français, mot à mot</span>
         <h1 class="h1"><span class="ligne">Chaque mot</span><span class="ligne or">compte.</span></h1>
-        <p class="chapo">Lisez la Bible dans ${VERSIONS.length} versions françaises, ouvrez chaque mot en hébreu ou en grec, et découvrez en une minute ce qu’il veut vraiment dire.</p>
+        <p class="chapo">Lisez la Bible dans ${NB_FR()} versions françaises, ouvrez chaque mot en hébreu ou en grec, et découvrez en une minute ce qu’il veut vraiment dire.</p>
         <div class="heros-actions">
           <a class="btn btn-braise" href="#/bible">Ouvrir la Bible</a>
           <a class="btn" href="#/projet">Découvrir le projet</a>
@@ -169,7 +176,7 @@ function accueil() {
     </div>
   </section>
   <div class="chiffres">
-    <div><b>${VERSIONS.length}</b><span>versions françaises</span></div>
+    <div><b>${NB_FR()}</b><span>versions françaises</span></div>
     <div><b>${(14197).toLocaleString('fr-FR')}</b><span>mots hébreux et grecs</span></div>
     <div><b>${nbVersets.toLocaleString('fr-FR')}</b><span>versets à lire et comparer</span></div>
     <div><b>${MOTS.length}</b><span>capsules vidéo</span></div>
@@ -290,7 +297,7 @@ function brancherBarre() {
   $('#b-livre').addEventListener('click', choisirLivre);
   $('#b-version').addEventListener('click', () => choisirVersion('v'));
   $('#b-comparer').addEventListener('click', () => { if (pref.v2) { pref.v2 = null; sauver(); rendreChapitre(); majBarre(); } else choisirVersion('v2'); });
-  $('#b-strong').addEventListener('click', () => { pref.strong = !pref.strong; sauver(); majBarre(); rendreChapitre(); if (pref.strong) toast('Touchez un mot souligné pour ouvrir le grec ou l’hébreu'); });
+  $('#b-strong').addEventListener('click', () => { pref.strong = !pref.strong; sauver(); majBarre(); rendreChapitre(); if (pref.strong) toast(versionStrong() === 'org' || LEC.v === 'org' ? 'Touchez un mot hébreu ou grec pour ouvrir sa fiche' : 'Touchez un mot souligné pour ouvrir le grec ou l’hébreu'); });
   $('#b-reglages').addEventListener('click', reglages);
   $('#f-barre').addEventListener('submit', (e) => { e.preventDefault(); chercherGlobal(e.target.q.value); e.target.q.blur(); });
 }
@@ -298,13 +305,18 @@ function majBarre() {
   const b = $('.barre'); if (!b) return;
   const nouveau = document.createElement('div'); nouveau.innerHTML = barreLecteur(); b.replaceWith(nouveau.firstElementChild); brancherBarre();
 }
-const versionStrong = () => (pref.strong && LEC.v !== 'jnd' ? 'jnd' : null);
+const versionStrong = () => {
+  if (!pref.strong || LEC.v === 'org') return null;
+  if (pref.strongSrc === 'jnd') return LEC.v === 'jnd' ? null : 'jnd';
+  return 'org';
+};
 async function rendreChapitre() {
   const { v, code, c } = LEC;
   const zone = $('#texte-zone'); if (!zone) return;
   document.documentElement.style.setProperty('--l-taille', pref.taille + 'rem');
   const v2 = versionStrong() ?? (pref.v2 && pref.v2 !== v ? pref.v2 : null);
   const [A, B] = await Promise.all([livreJSON(v, code), v2 && PAR_V[v2].livres[code] ? livreJSON(v2, code) : null]);
+  if ((v === 'org' || v2 === 'org') && !Object.keys(GLOSES).length) GLOSES = await charger('data/strong/gloses.json').catch(() => ({}));
   if (LEC.v !== v || LEC.code !== code || LEC.c !== c) return;
   const ch = A[c - 1] ?? []; const chB = B ? B[c - 1] ?? [] : null;
   const l = livreDe(code); const ver = PAR_V[v];
@@ -313,7 +325,8 @@ async function rendreChapitre() {
   const vers = (x, k, strong) => {
     const t = plat(x); if (!t) return '';
     const h = typeof x === 'object' && x.h ? `<h3>${esc(x.h)}</h3>` : '';
-    return `${h}<span class="v${typeof x === 'object' && x.p ? ' p' : ''}" data-v="${k}" id="v${k}"><sup class="vn">${k}</sup>${htmlTexte(x, { strong, numeros: pref.numeros })}</span> `;
+    const orig = Array.isArray(x); const heb = orig && x[0]?.[2]?.[0] === 'H';
+    return `${h}<span class="v${typeof x === 'object' && x.p ? ' p' : ''}${orig ? ' orig' + (heb ? ' heb' : '') : ''}"${heb ? ' dir="rtl" lang="he"' : orig ? ' lang="el"' : ''} data-v="${k}" id="v${k}"><sup class="vn">${k}</sup>${htmlTexte(x, { strong, numeros: pref.numeros })}</span> `;
   };
   const nb = Math.max(ch.length, chB?.length ?? 0);
   let corps;
@@ -326,7 +339,7 @@ async function rendreChapitre() {
     for (let k = 1; k <= nb; k++) {
       const a = ch[k - 1], b = chB?.[k - 1];
       const h = typeof a === 'object' && a?.h ? `<h3 class="rang-titre">${esc(a.h)}</h3>` : '';
-      const sansH = (x) => (typeof x === 'object' && x?.h ? { ...x, h: undefined } : x);
+      const sansH = (x) => (!Array.isArray(x) && typeof x === 'object' && x?.h ? { ...x, h: undefined } : x);
       rangs += `${h}<div class="${cls} cel-a">${a ? vers(sansH(a), k, strongA) : ''}</div><div class="${cls} cel-b" data-court="${esc(verB.court)}">${b ? vers(sansH(b), k, strongB) : (chB ? '' : k === 1 ? `<p class="vide-livre">Ce livre n’est pas dans la ${esc(verB.nom)}.</p>` : '')}</div>`;
     }
     corps = `<div class="colonnes" id="c1">${rangs}</div>`;
@@ -335,6 +348,7 @@ async function rendreChapitre() {
   zone.innerHTML = `<article class="page-texte${v2 ? ' double' : ''}">
     <header class="tete-chapitre"><div class="livre-nom">${esc(l.nom)}</div><div class="num">${c}</div><div class="version">${esc(ver.nom)}${v2 ? ` · comparée à ${esc(PAR_V[v2].nom)}` : ''}</div></header>
     ${ch.length ? corps : '<p class="vide-livre">Ce chapitre n’existe pas dans cette version.</p>'}
+    ${htmlExternes(code, c)}
     <nav class="pied-chap">${prec ? `<a href="${prec.h}">← ${esc(prec.t)}</a>` : '<span></span>'}${suiv ? `<a href="${suiv.h}">${esc(suiv.t)} →</a>` : '<span></span>'}</nav>
     <p class="credit">${esc(ver.nom)} · ${esc(ver.licence)} · ${esc(ver.credit)}${v2 ? `<br>${esc(PAR_V[v2].nom)} · ${esc(PAR_V[v2].licence)}` : ''}</p>
   </article>
@@ -355,6 +369,8 @@ let dernierClic = null;
 function clicTexte(e) {
   const nb = e.target.closest('.note-btn');
   if (nb) { e.stopPropagation(); bulle(nb, nb.dataset.note); return; }
+  const ow = e.target.closest('.ow');
+  if (ow) { $$('.ow.actif, .w.actif').forEach((x) => x.classList.remove('actif')); ow.classList.add('actif'); ouvrirStrong(ow.dataset.s, { forme: { w: ow.dataset.w, m: ow.dataset.m } }); return; }
   const w = e.target.closest('.w');
   if (w) { $$('.w.actif').forEach((x) => x.classList.remove('actif')); w.classList.add('actif'); ouvrirStrong(w.dataset.s, { autres: w.dataset.all.split(' ') }); return; }
   const v = e.target.closest('.v'); if (!v) return;
@@ -400,6 +416,16 @@ async function texteCopie(v, vs, { avecRef = true } = {}) {
   if (!avecRef) return corps;
   return pref.copieRef === 'debut' ? `${ref}\n${corps}` : `${corps}\n— ${ref}`;
 }
+const EXTERNES = [
+  ['S21', 152, 'Segond 21'], ['BDS', 21, 'Bible du Semeur'], ['PDV2017', 133, 'Parole de Vie'],
+  ['NBS', 104, 'Nouvelle Bible Segond'], ['NEG79', 106, 'Nouvelle Édition de Genève'], ['BFC', 63, 'Français courant'],
+];
+const lienExterne = (code, c, vs) => (sigle, id) => `https://www.bible.com/fr/bible/${id}/${code}.${c}${vs?.length ? '.' + (vs.length > 1 ? vs[0] + '-' + vs[vs.length - 1] : vs[0]) : ''}.${sigle}`;
+function htmlExternes(code, c, vs) {
+  if (!livreDe(code) || livreDe(code).groupe === 'dc') return '';
+  const lien = lienExterne(code, c, vs);
+  return `<div class="externes"><span>Lire aussi ${vs?.length ? 'ce passage' : 'ce chapitre'} dans</span>${EXTERNES.map(([s, id, nom]) => `<a href="${lien(s, id)}" target="_blank" rel="noopener" title="${esc(nom)}, sur bible.com">${esc(nom)}<i>↗</i></a>`).join('')}</div>`;
+}
 async function toutesVersions(vs) {
   const liste = VERSIONS.filter((v) => v.livres[LEC.code]);
   const f = ouvrirFeuille(`<div class="feuille-tete"><h2>${esc(refTxt(LEC.code, LEC.c, vs))} · toutes les versions</h2><button class="btn btn-petit btn-braise" id="t-tout" style="height:38px">Tout copier</button><button class="ico-btn" id="t-x" aria-label="Fermer">${ICO.x}</button></div><div class="feuille-corps toutes" id="t-corps"><div class="chargement" style="padding:40px 0"></div></div>`, { large: true });
@@ -409,7 +435,7 @@ async function toutesVersions(vs) {
     const t = vs.map((k) => ({ k, t: plat(ch[k - 1]) })).filter((x) => x.t);
     return { v, t };
   }));
-  $('#t-corps', f).innerHTML = textes.map(({ v, t }) => `<div class="ligne-v"><div class="nomv">${esc(v.court)}<small>${esc(v.nom)}</small></div>
+  $('#t-corps', f).innerHTML = htmlExternes(LEC.code, LEC.c, vs) + textes.map(({ v, t }) => `<div class="ligne-v"><div class="nomv">${esc(v.court)}<small>${esc(v.nom)}</small></div>
     <div class="txt">${t.length ? t.map((x) => (t.length > 1 ? `<sup class="vn">${x.k}</sup>` : '') + esc(x.t)).join(' ') : '<span class="absent">Absent de cette version</span>'}</div>
     ${t.length ? `<button class="ico-btn" data-c="${v.id}" aria-label="Copier la ${esc(v.nom)}" title="Copier">⧉</button>` : '<span></span>'}</div>`).join('');
   $$('[data-c]', f).forEach((b) => (b.onclick = async () => copier(await texteCopie(b.dataset.c, vs), `${PAR_V[b.dataset.c].court} copiée`)));
@@ -448,7 +474,7 @@ function choisirLivre() {
 }
 function choisirVersion(cible) {
   const actuelle = cible === 'v' ? LEC.v : pref.v2;
-  const familles = ['Protestante', 'Catholique', 'Moderne', 'Ancienne'];
+  const familles = ['Original', 'Protestante', 'Catholique', 'Moderne', 'Ancienne'];
   const f = ouvrirFeuille(`<div class="feuille-tete"><h2>${cible === 'v' ? 'Choisir la version' : 'Comparer avec…'}</h2><a class="lien-fleche" href="#/versions" style="color:var(--l-accent);font-size:.85rem">Sources</a><button class="ico-btn" id="fv-x" aria-label="Fermer">${ICO.x}</button></div>
     <div class="feuille-corps"><div class="liste-versions">${[...VERSIONS].sort((a, b) => familles.indexOf(a.famille) - familles.indexOf(b.famille)).map((v) => `
       <button class="carte-version${v.id === actuelle ? ' actif' : ''}" data-v="${v.id}" ${cible === 'v2' && v.id === LEC.v ? 'disabled style="opacity:.4"' : ''}>
@@ -470,7 +496,8 @@ function reglages() {
       <div class="reglage"><span>Thème</span>${seg('theme', [['papier', 'Papier'], ['nuit', 'Nuit']])}</div>
       <div class="reglage"><span>Mise en page<small>En paragraphes quand la version les donne</small></span>${seg('mise', [['auto', 'Paragraphes'], ['lignes', 'Un verset par ligne']])}</div>
       <div class="reglage"><span>Paroles de Jésus en couleur</span>${seg('jesus', [[true, 'Oui'], [false, 'Non']])}</div>
-      <div class="reglage"><span>Numéros Strong visibles<small>Dans la Darby, en mode Strong</small></span>${seg('numeros', [[false, 'Non'], [true, 'Oui']])}</div>
+      <div class="reglage"><span>Mode Strong : à côté du texte<small>Le texte original mot à mot, ou la Darby avec ses numéros</small></span>${seg('strongSrc', [['org', 'Hébreu et grec'], ['jnd', 'Darby']])}</div>
+      <div class="reglage"><span>Numéros Strong visibles<small>Sous chaque mot original et dans la Darby</small></span>${seg('numeros', [[false, 'Non'], [true, 'Oui']])}</div>
       <div class="reglage"><span>Copie : référence</span>${seg('copieRef', [['fin', 'À la fin'], ['debut', 'Au début']])}</div>
       <div class="reglage"><span>Copie : numéros de versets</span>${seg('copieNum', [[true, 'Oui'], [false, 'Non']])}</div>
       <div class="reglage"><span>Copie : guillemets « »</span>${seg('copieGuil', [[true, 'Oui'], [false, 'Non']])}</div>
@@ -490,7 +517,7 @@ function reglages() {
 const VARI = { a: '[aàâäáãå]', e: '[eéèêë]', i: '[iîïíì]', o: '[oôöóò]', u: '[uùûüú]', c: '[cç]', y: '[yÿ]', n: '[nñ]', "'": "['’]" };
 const motifMot = (w) => [...norm(w)].map((ch) => VARI[ch] ?? ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('');
 async function recherche(rest) {
-  const [v0, ...q0] = rest; const v = PAR_V[v0] ? v0 : pref.v; const q = decodeURIComponent(q0.join('/'));
+  const [v0, ...q0] = rest; const v0b = PAR_V[v0] ? v0 : pref.v; const v = v0b === 'org' ? 'lsg' : v0b; const q = decodeURIComponent(q0.join('/'));
   app.innerHTML = `<div class="lecteur"><div class="resultats" id="res"><div class="chargement">Recherche dans la ${esc(PAR_V[v].nom)}…</div></div></div>`;
   const txt = await charger(`data/bibles/${v}/recherche.txt`);
   const phrase = q.match(/^"(.+)"$/);
@@ -534,44 +561,63 @@ function htmlCapsule(m) {
       ${m.orateur ? `<p style="font-family:var(--sans);font-size:.82rem;color:var(--clair-3)">Extrait : ${esc(m.orateur)}${m.eglise ? ' · ' + esc(m.eglise) : ''}</p>` : ''}
     </div></div>`;
 }
-async function htmlFiche(n, { focus } = {}) {
+function origineFr(o) {
+  if (!o) return '';
+  const refs = [...o.matchAll(/\b([GH])(\d{1,4})\s*\(([^)]+)\)/g)].map((m) => `<a href="#/strong/${m[1]}${m[2]}" data-s="${m[1]}${m[2]}"><span class="${m[1] === 'H' ? 'hebreu' : 'grec'}">${esc(m[3])}</span> <small>${m[1]}${m[2]}</small></a>`);
+  const seuls = refs.length ? [] : [...o.matchAll(/\b([GH])(\d{1,4})\b/g)].map((m) => `<a href="#/strong/${m[1]}${m[2]}" data-s="${m[1]}${m[2]}">${m[1]}${m[2]}</a>`);
+  const liens = refs.length ? refs : seuls;
+  let tete = '';
+  if (/primitive root/i.test(o)) tete = 'Racine primitive';
+  else if (/primary (verb|word|particle|preposition|root)/i.test(o)) tete = 'Mot primaire';
+  else if (/Hebrew origin/i.test(o)) tete = 'D’origine hébraïque';
+  else if (/Chaldee origin|Aramaic origin/i.test(o)) tete = 'D’origine araméenne';
+  else if (/Latin origin/i.test(o)) tete = 'D’origine latine';
+  else if (/foreign origin/i.test(o)) tete = 'D’origine étrangère';
+  else if (/uncertain/i.test(o) && !liens.length) tete = 'Origine incertaine';
+  const comp = /compound|compounded/i.test(o);
+  if (!liens.length) return tete;
+  return `${tete ? tete + ' · ' : ''}${comp ? 'Composé de' : 'Vient de'} ${liens.join(comp ? ' et ' : ', ')}`;
+}
+async function htmlFiche(n, { focus, forme } = {}) {
   const f = await fiche(n); if (!f) return '<p>Numéro introuvable.</p>';
   const heb = n[0] === 'H';
-  let caps = (MOTS_PAR_NUM[n] ?? []).slice().sort((a, b) => (a.id === focus ? -1 : b.id === focus ? 1 : a.sortie < b.sortie ? -1 : 1));
-  const occ = f.r.slice(0, 12);
+  const caps = (MOTS_PAR_NUM[n] ?? []).slice().sort((a, b) => (a.id === focus ? -1 : b.id === focus ? 1 : a.sortie < b.sortie ? -1 : 1));
+  const orig = f.of ? lierStrong(f.of) : origineFr(f.o);
+  const occ = f.r.slice(0, 15);
   return `<div class="p-lemme ${heb ? 'hebreu' : 'grec'}">${esc(f.l)}</div>
-    <div><span class="p-translit">${esc(f.x ?? '')}</span>${f.p ? `<span class="p-pron">· ${esc(f.p)}</span>` : ''}</div>
+    <div class="p-ligne"><span class="p-translit">${esc(f.x ?? '')}</span>${f.t ? `<span class="p-nature">${esc(f.t)}</span>` : ''}</div>
+    ${f.g ? `<div class="p-sens">${esc(f.g)}</div>` : ''}
+    ${forme ? `<div class="p-forme"><span class="${heb ? 'hebreu' : 'grec'}">${esc(forme.w.replace(/[,.;·׃׀]+$/u, ''))}</span><p><b>Dans ce verset</b> · ${esc(morphFr(forme.m))}</p></div>` : ''}
+    <div class="p-bloc"><h4>Définition</h4>${f.df ? `<p class="p-def">${esc(f.df)}</p>` : `<p class="p-def p-attente">La définition française de ce mot est en cours de rédaction. En attendant, voyez comment la Bible le traduit ci-dessous.</p>`}</div>
+    ${f.fr?.length ? `<div class="p-bloc"><h4>Généralement traduit par</h4><div class="puces">${f.fr.map(([w, c]) => `<span>${esc(w)}<em>${c}</em></span>`).join('')}</div><p class="p-note">Dans la traduction Darby.</p></div>` : ''}
+    ${orig ? `<div class="p-bloc"><h4>Origine du mot</h4><p class="p-def p-origine">${orig}</p></div>` : ''}
     ${caps.length ? `<div class="p-bloc"><h4>${caps.length > 1 ? 'Les capsules sur ce mot' : 'La capsule sur ce mot'}</h4>${caps.map(htmlCapsule).join('')}</div>` : ''}
-    ${f.fr?.length ? `<div class="p-bloc"><h4>Traduit dans la Darby par</h4><div class="puces">${f.fr.map(([w, c]) => `<span>${esc(w)}<em>${c}</em></span>`).join('')}</div></div>` : ''}
-    <div class="p-bloc"><h4>Définition de Strong</h4>
-      ${f.d ? `<p class="p-def">${lierStrong(f.d)}</p>` : ''}
-      ${f.k ? `<p class="p-def"><b style="font-family:var(--sans);font-size:.8rem;color:var(--clair-3)">KJV :</b> ${esc(f.k)}</p>` : ''}
-      ${f.o ? `<p class="p-def" style="font-size:.9rem"><b style="font-family:var(--sans);font-size:.8rem;color:var(--clair-3)">Origine :</b> ${lierStrong(f.o)}</p>` : ''}
-      <p class="p-note">Dictionnaire de James Strong (1890), en anglais. La version française est en préparation.</p></div>
-    ${f.n ? `<div class="p-bloc"><h4>${f.n.toLocaleString('fr-FR')} verset${f.n > 1 ? 's' : ''} dans la Bible</h4><div class="occ" id="p-occ">${occ.map((r) => `<a href="#" data-r="${r}"><b>${esc(refCourte(r))}</b><span>…</span></a>`).join('')}</div>
-      ${f.r.length > 12 ? `<div class="refs-plus">${f.r.slice(12, 160).map((r) => `<a href="#" data-r="${r}">${esc(refCourte(r))}</a>`).join('')}${f.n > 160 ? `<a href="#/strong/${n}" style="color:var(--or)">et ${(f.n - 160).toLocaleString('fr-FR')} autres</a>` : ''}</div>` : ''}</div>` : ''}`;
+    ${f.nv ? `<div class="p-bloc"><h4>${f.n.toLocaleString('fr-FR')} fois dans ${f.nv.toLocaleString('fr-FR')} verset${f.nv > 1 ? 's' : ''}</h4><div class="occ" id="p-occ">${occ.map((r, i) => `<a href="#" data-r="${r}"><b>${esc(refCourte(r))}</b> <em class="forme ${heb ? 'hebreu' : 'grec'}">${esc(f.f?.[i] ?? '')}</em><span>…</span></a>`).join('')}</div>
+      ${f.r.length > 15 ? `<div class="refs-plus">${f.r.slice(15, 160).map((r) => `<a href="#" data-r="${r}">${esc(refCourte(r))}</a>`).join('')}${f.nv > 160 ? `<a href="#/strong/${n}" style="color:var(--or)">et ${(f.nv - 160).toLocaleString('fr-FR')} autres</a>` : ''}</div>` : ''}</div>` : ''}
+    <p class="p-note" style="margin-top:26px">Strong ${n}. Texte original et grammaire : STEPBible.org (CC BY 4.0). Lexique : Un mot de la Bible, d’après le dictionnaire de James Strong (1890).</p>`;
 }
 const refCourte = (r) => { const [code, c, v] = r.split('.'); return `${livreDe(code)?.abr ?? code} ${c}.${v}`; };
+const versionLecture = (code) => (PAR_V[pref.v]?.livres[code] && pref.v !== 'org' ? pref.v : PAR_V.lsg.livres[code] ? 'lsg' : 'jnd');
 async function remplirOcc(n, racine) {
   const liens = $$('#p-occ a', racine); if (!liens.length) return;
   for (const a of liens) {
     const [code, c, v] = a.dataset.r.split('.');
-    const liv = await livreJSON('jnd', code).catch(() => null); const x = liv?.[c - 1]?.[v - 1];
+    const ver = versionLecture(code);
+    const liv = await livreJSON(ver, code).catch(() => null); const x = liv?.[c - 1]?.[v - 1];
     if (!x) continue;
-    const html = esc(brut(x)).replace(/⟦([^|⟧]*)\|([^⟧]*)⟧/g, (m, mot, nums) => (nums.split(' ').includes(n) ? `<mark>${mot}</mark>` : mot)).replace(/[⟨⟩]/g, '');
-    $('span', a).innerHTML = html;
+    $('span', a).textContent = plat(x);
   }
 }
 function brancherFiche(racine, n) {
   racine.addEventListener('click', (e) => {
     const r = e.target.closest('[data-r]');
-    if (r) { e.preventDefault(); const [code, c, v] = r.dataset.r.split('.'); const ver = PAR_V[pref.v]?.livres[code] ? pref.v : 'jnd'; fermerPanneau(); aller(`#/bible/${ver}/${code}/${c}/${v}`); return; }
+    if (r) { e.preventDefault(); const [code, c, v] = r.dataset.r.split('.'); const ver = versionLecture(code); fermerPanneau(); aller(`#/bible/${ver}/${code}/${c}/${v}`); return; }
     const s = e.target.closest('a[data-s]');
     if (s && racine.id === 'panneau') { e.preventDefault(); ouvrirStrong(s.dataset.s); }
   });
   remplirOcc(n, racine);
 }
-async function ouvrirStrong(n, { focus, autres } = {}) {
+async function ouvrirStrong(n, { focus, autres, forme } = {}) {
   const p = $('#panneau'); $('#voile').hidden = false; p.hidden = false;
   const heb = n[0] === 'H';
   const autresBtns = (autres ?? []).filter((x) => x !== n);
@@ -579,9 +625,9 @@ async function ouvrirStrong(n, { focus, autres } = {}) {
     <button id="p-x" aria-label="Fermer">${ICO.x}</button></div><div class="p-corps"><div class="chargement" style="padding:60px 0"></div></div>`;
   $('#p-x', p).onclick = fermerPanneau;
   const corps = $('.p-corps', p);
-  corps.innerHTML = (autresBtns.length ? `<div class="puces" style="margin-bottom:12px">${[n, ...autresBtns].map((x) => `<a href="#" data-s="${x}" class="btn btn-petit" style="height:30px">${x}</a>`).join('')}</div>` : '') + (await htmlFiche(n, { focus }))
+  corps.innerHTML = (autresBtns.length ? `<div class="puces" style="margin-bottom:12px">${[n, ...autresBtns].map((x) => `<a href="#" data-s="${x}" class="btn btn-petit" style="height:30px">${x}</a>`).join('')}</div>` : '') + (await htmlFiche(n, { focus, forme }))
     + `<div class="p-actions"><a class="btn btn-petit" href="#/strong/${n}">Ouvrir la fiche complète</a><button class="btn btn-petit" id="p-cop">Copier la fiche</button></div>`;
-  $('#p-cop', p).onclick = async () => { const f = await fiche(n); copier(`${n} · ${f.l} (${f.x ?? ''})\n${f.fr?.length ? 'Darby : ' + f.fr.map((x) => x[0]).join(', ') + '\n' : ''}${f.d ?? ''}`, 'Fiche copiée'); };
+  $('#p-cop', p).onclick = async () => { const f = await fiche(n); copier(`${f.l} (${f.x ?? ''}) · Strong ${n}${f.t ? ' · ' + f.t : ''}\n${f.g ? 'Sens : ' + f.g + '\n' : ''}${f.df ? f.df + '\n' : ''}${f.fr?.length ? 'Traduit par : ' + f.fr.map((x) => x[0]).join(', ') : ''}`, 'Fiche copiée'); };
   if (!p.dataset.branche) { brancherFiche(p, n); p.dataset.branche = '1'; } else remplirOcc(n, p);
   p._n = n;
   p.scrollTop = 0;
@@ -695,7 +741,7 @@ function pageProjet() {
       <div><b>${nbSorties}</b><span>capsules déjà publiées</span></div>
       <div><b>${MOTS.length - nbSorties}</b><span>prêtes, à paraître</span></div>
       <div><b>4</b><span>réseaux chaque jour</span></div>
-      <div><b>${VERSIONS.length}</b><span>Bibles sur ce site</span></div>
+      <div><b>${NB_FR()}</b><span>Bibles sur ce site</span></div>
     </div>
     <ul class="affecte" style="grid-template-columns:1fr 1fr;display:grid">
       <li><span class="ico">①</span><div><h3>Saison 1 · La nouvelle naissance</h3><p>Vingt mots pour naître de nouveau : τέκνον, υἱός, χάρις…</p></div></li>
@@ -761,7 +807,7 @@ function pageSoutenir() {
 }
 function pageVersions() {
   app.innerHTML = `<div class="page">
-    <span class="surtitre">Les versions</span><h1 class="h2">${VERSIONS.length} Bibles françaises, <span class="or">libres et vérifiées.</span></h1>
+    <span class="surtitre">Les versions</span><h1 class="h2">${NB_FR()} Bibles françaises, <span class="or">libres et vérifiées.</span></h1>
     <p class="chapo">Toutes les traductions de ce site peuvent être publiées librement. Les sources et les licences sont indiquées pour chacune.</p>
     <div class="tableau-versions">${VERSIONS.map((v) => `<a class="tv" href="#/bible/${v.id}/${v.livres[pref.livre] ? pref.livre : Object.keys(v.livres)[0]}/1"><span class="s">${esc(v.court)}</span>
       <div><b>${esc(v.nom)}</b> ${v.strong ? '<span class="tag">Strong</span>' : ''}<p>${esc(v.desc)}</p><small>${esc(v.credit)}</small></div>
