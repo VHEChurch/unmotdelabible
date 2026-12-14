@@ -7,6 +7,7 @@ const norm = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toL
 const cle = (s) => norm(s).replace(/[^a-z0-9]/g, '');
 const app = $('#app');
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+addEventListener('scroll', () => document.getElementById('tete')?.classList.toggle('ombre', scrollY > 8), { passive: true });
 const AUJ = new Date().toLocaleDateString('fr-CA');
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const dateFr = (d) => { const [a, m, j] = d.split('-').map(Number); return `${j === 1 ? '1er' : j} ${MOIS[m - 1]} ${a}`; };
@@ -158,8 +159,8 @@ function accueil() {
         <h1 class="h1"><span class="ligne">Chaque mot</span><span class="ligne or">compte.</span></h1>
         <p class="chapo">Lisez la Bible dans ${NB_FR()} versions françaises, ouvrez chaque mot en hébreu ou en grec, et découvrez en une minute ce qu’il veut vraiment dire.</p>
         <div class="heros-actions">
-          <a class="btn btn-braise" href="#/bible">Ouvrir la Bible</a>
-          <a class="btn" href="#/projet">Découvrir le projet</a>
+          <a class="btn btn-braise" href="#/projet">Découvrir le projet</a>
+          <a class="btn" href="#/bible">Ouvrir la Bible</a>
         </div>
         <form class="recherche-heros" id="f-heros" role="search">
           ${ICO.loupe}<input name="q" placeholder="Jean 3.16, Romains 8, amour, grâce…" aria-label="Chercher un passage ou un mot" autocomplete="off">
@@ -171,7 +172,7 @@ function accueil() {
         <span class="pastille etiquette"><i></i>Le mot du jour</span>
         <img src="media/affiches/${jour.id.toLowerCase()}.jpg" alt="${esc(jour.mot)} · ${esc(jour.sens)}">
         <button class="jouer" aria-label="Lire la capsule ${esc(jour.mot)}"><span>${ICO.jouer}</span></button>
-        <div class="legende"><p><b style="color:var(--clair)">${esc(jour.sens)}</b> · ${esc(jour.libelle)}</p></div>
+        <div class="legende"><p><b>${esc(jour.sens)}</b> · ${esc(jour.libelle)}</p></div>
       </div>` : ''}
     </div>
   </section>
@@ -196,7 +197,7 @@ function accueil() {
       <div class="demo apparait" id="demo"><div class="chargement" style="padding:40px 0"></div></div>
     </div>
   </section>
-  <section class="section" style="padding-top:0">
+  <section class="section teinte">
     <div class="contenu">
       <div style="display:flex;align-items:end;justify-content:space-between;gap:20px;flex-wrap:wrap">
         <div><span class="surtitre">Les capsules</span><h2 class="h2">Un mot. Une minute.</h2></div>
@@ -230,7 +231,7 @@ async function demoAccueil() {
   d.addEventListener('click', (e) => { const w = e.target.closest('.w'); if (w) { $$('.w.actif', d).forEach((x) => x.classList.remove('actif')); w.classList.add('actif'); ouvrirStrong(w.dataset.s); } });
 }
 function blocVision() {
-  return `<section class="section vision">
+  return `<section class="section vision blanc">
     <div class="contenu">
       <div class="apparait"><span class="surtitre">La vision</span>
       <h2 class="h2">Une capsule aujourd’hui. <span class="or">Une chaîne demain.</span></h2>
