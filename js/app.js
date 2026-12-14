@@ -41,7 +41,7 @@ async function init() {
 }
 
 // ---------- Préférences ----------
-const PREF_DEF = { v: 'lsg', v2: null, livre: 'JHN', chap: 1, strong: false, numeros: false, theme: 'papier', taille: 1.22, mise: 'auto', jesus: true, copieNum: true, copieRef: 'fin', copieGuil: true, strongSrc: 'org' };
+const PREF_DEF = { v: 'lsg', v2: null, v3: null, livre: 'JHN', chap: 1, strong: false, numeros: false, theme: 'papier', taille: 1.22, mise: 'auto', jesus: true, copieNum: true, copieRef: 'fin', copieGuil: true, strongSrc: 'org' };
 const pref = { ...PREF_DEF, ...JSON.parse(localStorage.getItem('umb-lecteur') || '{}') };
 const sauver = () => localStorage.setItem('umb-lecteur', JSON.stringify(pref));
 document.documentElement.dataset.theme = pref.theme;
@@ -287,7 +287,7 @@ function barreLecteur() {
   return `<div class="barre">
     <button class="choix livre" id="b-livre" aria-haspopup="dialog">${esc(l.nom)} ${c} ${ICO.bas}</button>
     <button class="choix" id="b-version" aria-haspopup="dialog" title="${esc(ver.nom)}">${esc(ver.court)} <small>${esc(ver.nom.replace(/ · .*/, ''))}</small> ${ICO.bas}</button>
-    <button class="bascule" id="b-comparer" aria-pressed="${!!pref.v2}" title="Comparer deux versions"><span aria-hidden="true">⫴</span><span class="txt">Comparer</span></button>
+    <button class="bascule" id="b-comparer" aria-pressed="${!!pref.v2}" title="Comparer des versions"><span aria-hidden="true">⫴</span><span class="txt">Comparer</span></button>
     <button class="bascule" id="b-strong" aria-pressed="${pref.strong}" title="Afficher le grec et l’hébreu (Strong)"><span class="g">α</span><span class="txt">Strong</span></button>
     <span class="espace"></span>
     <form class="barre-recherche" id="f-barre" role="search">${ICO.loupe}<input name="q" placeholder="Passage, mot, G26…" aria-label="Chercher" autocomplete="off"></form>
@@ -297,7 +297,7 @@ function barreLecteur() {
 function brancherBarre() {
   $('#b-livre').addEventListener('click', choisirLivre);
   $('#b-version').addEventListener('click', () => choisirVersion('v'));
-  $('#b-comparer').addEventListener('click', () => { if (pref.v2) { pref.v2 = null; sauver(); rendreChapitre(); majBarre(); } else choisirVersion('v2'); });
+  $('#b-comparer').addEventListener('click', () => { if (pref.v2) { pref.v2 = null; pref.v3 = null; sauver(); rendreChapitre(); majBarre(); } else choisirVersion('v2'); });
   $('#b-strong').addEventListener('click', () => { pref.strong = !pref.strong; sauver(); majBarre(); rendreChapitre(); if (pref.strong) toast(versionStrong() === 'org' || LEC.v === 'org' ? 'Touchez un mot hébreu ou grec pour ouvrir sa fiche' : 'Touchez un mot souligné pour ouvrir le grec ou l’hébreu'); });
   $('#b-reglages').addEventListener('click', reglages);
   $('#f-barre').addEventListener('submit', (e) => { e.preventDefault(); chercherGlobal(e.target.q.value); e.target.q.blur(); });
@@ -311,15 +311,20 @@ const versionStrong = () => {
   if (pref.strongSrc === 'jnd') return LEC.v === 'jnd' ? null : 'jnd';
   return 'org';
 };
+const versionsAutres = () => {
+  const v = LEC.v; const liste = [];
+  for (const x of [versionStrong() ?? pref.v2, pref.v3]) if (x && x !== v && PAR_V[x] && !liste.includes(x)) liste.push(x);
+  return liste;
+};
 async function rendreChapitre() {
   const { v, code, c } = LEC;
   const zone = $('#texte-zone'); if (!zone) return;
   document.documentElement.style.setProperty('--l-taille', pref.taille + 'rem');
-  const v2 = versionStrong() ?? (pref.v2 && pref.v2 !== v ? pref.v2 : null);
-  const [A, B] = await Promise.all([livreJSON(v, code), v2 && PAR_V[v2].livres[code] ? livreJSON(v2, code) : null]);
-  if ((v === 'org' || v2 === 'org') && !Object.keys(GLOSES).length) GLOSES = await charger('data/strong/gloses.json').catch(() => ({}));
+  const autres = versionsAutres(); const v2 = autres[0] ?? null;
+  const [A, ...Bs] = await Promise.all([livreJSON(v, code), ...autres.map((x) => (PAR_V[x].livres[code] ? livreJSON(x, code) : null))]);
+  if ((v === 'org' || autres.includes('org')) && !Object.keys(GLOSES).length) GLOSES = await charger('data/strong/gloses.json').catch(() => ({}));
   if (LEC.v !== v || LEC.code !== code || LEC.c !== c) return;
-  const ch = A[c - 1] ?? []; const chB = B ? B[c - 1] ?? [] : null;
+  const ch = A[c - 1] ?? []; const chs = Bs.map((B) => (B ? B[c - 1] ?? [] : null));
   const l = livreDe(code); const ver = PAR_V[v];
   const strongA = pref.strong && v === 'jnd';
   const mise = pref.mise === 'lignes' || (pref.mise === 'auto' && !ch.some((x) => x?.p)) ? 'lignes' : 'par';
@@ -329,32 +334,42 @@ async function rendreChapitre() {
     const orig = Array.isArray(x); const heb = orig && x[0]?.[2]?.[0] === 'H';
     return `${h}<span class="v${typeof x === 'object' && x.p ? ' p' : ''}${orig ? ' orig' + (heb ? ' heb' : '') : ''}"${heb ? ' dir="rtl" lang="he"' : orig ? ' lang="el"' : ''} data-v="${k}" id="v${k}"><sup class="vn">${k}</sup>${htmlTexte(x, { strong, numeros: pref.numeros })}</span> `;
   };
-  const nb = Math.max(ch.length, chB?.length ?? 0);
+  const nb = Math.max(ch.length, ...chs.map((x) => x?.length ?? 0));
   let corps;
-  if (!v2) {
+  if (!autres.length) {
     corps = `<div class="texte ${mise}${pref.jesus ? '' : ' sans-jesus'}" id="c1">${ch.map((x, i) => vers(x, i + 1, strongA)).join('')}</div>`;
   } else {
-    const verB = PAR_V[v2]; const strongB = pref.strong && v2 === 'jnd';
     const cls = `texte lignes${pref.jesus ? '' : ' sans-jesus'}`;
-    let rangs = `<div class="col-tete">${esc(ver.court)} · ${esc(ver.nom)}</div><div class="col-tete col-tete-b">${esc(verB.court)} · ${esc(verB.nom)} <button id="b-chg-v2">changer</button></div>`;
+    const lettres = ['b', 'c'];
+    const peutAjouter = autres.length < 2;
+    let rangs = `<div class="col-tete">${esc(ver.court)} · ${esc(ver.nom)}</div>` + autres.map((x, i) => {
+      const n = i === 0 ? 'v2' : 'v3';
+      const fixe = i === 0 && versionStrong();
+      return `<div class="col-tete col-tete-${lettres[i]}">${esc(PAR_V[x].court)} · ${esc(PAR_V[x].nom)} ${fixe ? '' : `<button data-chg="${n}">changer</button>`}${i === 1 ? '<button data-retirer="v3" aria-label="Retirer cette version">retirer</button>' : ''}${i === autres.length - 1 && peutAjouter ? '<button data-ajouter="v3" class="ajouter">+ une version</button>' : ''}</div>`;
+    }).join('');
+    const sansH = (x) => (!Array.isArray(x) && typeof x === 'object' && x?.h ? { ...x, h: undefined } : x);
     for (let k = 1; k <= nb; k++) {
-      const a = ch[k - 1], b = chB?.[k - 1];
+      const a = ch[k - 1];
       const h = typeof a === 'object' && a?.h ? `<h3 class="rang-titre">${esc(a.h)}</h3>` : '';
-      const sansH = (x) => (!Array.isArray(x) && typeof x === 'object' && x?.h ? { ...x, h: undefined } : x);
-      rangs += `${h}<div class="${cls} cel-a">${a ? vers(sansH(a), k, strongA) : ''}</div><div class="${cls} cel-b" data-court="${esc(verB.court)}">${b ? vers(sansH(b), k, strongB) : (chB ? '' : k === 1 ? `<p class="vide-livre">Ce livre n’est pas dans la ${esc(verB.nom)}.</p>` : '')}</div>`;
+      rangs += `${h}<div class="${cls} cel-a">${a ? vers(sansH(a), k, strongA) : ''}</div>` + autres.map((x, i) => {
+        const chx = chs[i]; const b = chx?.[k - 1];
+        return `<div class="${cls} cel-b cel-${lettres[i]}" data-court="${esc(PAR_V[x].court)}">${b ? vers(sansH(b), k, pref.strong && x === 'jnd') : (chx ? '' : k === 1 ? `<p class="vide-livre">Ce livre n’est pas dans la ${esc(PAR_V[x].nom)}.</p>` : '')}</div>`;
+      }).join('');
     }
-    corps = `<div class="colonnes" id="c1">${rangs}</div>`;
+    corps = `<div class="colonnes" id="c1" style="--nc:${autres.length + 1}">${rangs}</div>`;
   }
   const prec = chapVoisin(-1), suiv = chapVoisin(1);
-  zone.innerHTML = `<article class="page-texte${v2 ? ' double' : ''}">
-    <header class="tete-chapitre"><div class="livre-nom">${esc(l.nom)}</div><div class="num">${c}</div><div class="version">${esc(ver.nom)}${v2 ? ` · comparée à ${esc(PAR_V[v2].nom)}` : ''}</div></header>
+  zone.innerHTML = `<article class="page-texte${v2 ? ' double' : ''}${autres.length > 1 ? ' triple' : ''}">
+    <header class="tete-chapitre"><div class="livre-nom">${esc(l.nom)}</div><div class="num">${c}</div><div class="version">${esc(ver.nom)}${autres.length ? ` · comparée à ${autres.map((x) => esc(PAR_V[x].nom)).join(' et ')}` : ''}</div></header>
     ${ch.length ? corps : '<p class="vide-livre">Ce chapitre n’existe pas dans cette version.</p>'}
     ${htmlExternes(code, c)}
     <nav class="pied-chap">${prec ? `<a href="${prec.h}">← ${esc(prec.t)}</a>` : '<span></span>'}${suiv ? `<a href="${suiv.h}">${esc(suiv.t)} →</a>` : '<span></span>'}</nav>
-    <p class="credit">${esc(ver.nom)} · ${esc(ver.licence)} · ${esc(ver.credit)}${v2 ? `<br>${esc(PAR_V[v2].nom)} · ${esc(PAR_V[v2].licence)}` : ''}</p>
+    <p class="credit">${esc(ver.nom)} · ${esc(ver.licence)} · ${esc(ver.credit)}${autres.map((x) => `<br>${esc(PAR_V[x].nom)} · ${esc(PAR_V[x].licence)}`).join('')}</p>
   </article>
   ${prec ? `<a class="nav-chap prec" href="${prec.h}" aria-label="Chapitre précédent">${ICO.g}</a>` : ''}${suiv ? `<a class="nav-chap suiv" href="${suiv.h}" aria-label="Chapitre suivant">${ICO.d}</a>` : ''}`;
-  $('#b-chg-v2')?.addEventListener('click', () => choisirVersion('v2'));
+  $$('[data-chg]', zone).forEach((b) => b.addEventListener('click', () => choisirVersion(b.dataset.chg)));
+  $$('[data-ajouter]', zone).forEach((b) => b.addEventListener('click', () => choisirVersion('v3')));
+  $$('[data-retirer]', zone).forEach((b) => b.addEventListener('click', () => { pref.v3 = null; sauver(); rendreChapitre(); majSelection(); }));
   zone.onclick = clicTexte;
   for (const k of LEC.sel) $$(`[data-v="${k}"]`, zone).forEach((e) => e.classList.add('sel'));
   majSelection();
@@ -395,14 +410,14 @@ function majSelection() {
   const s = $('#selection');
   if (!LEC || !LEC.sel.size || !$('.lecteur')) { s.hidden = true; return; }
   const vs = [...LEC.sel].sort((a, b) => a - b);
-  const v2 = versionStrong() ?? pref.v2;
+  const autres = versionsAutres();
   s.innerHTML = `<span class="ref">${esc(refTxt(LEC.code, LEC.c, vs))}</span>
-    <button class="prim" id="s-copier">Copier</button>${v2 ? '<button id="s-copier2">Copier les 2</button>' : ''}
+    <button class="prim" id="s-copier">Copier</button>${autres.length ? `<button id="s-copier2">Copier les ${autres.length + 1}</button>` : ''}
     <button id="s-toutes">Toutes les versions</button><button id="s-lien">Lien</button>
     <button class="x" id="s-x" aria-label="Annuler la sélection">${ICO.x}</button>`;
   s.hidden = false;
   $('#s-copier').onclick = async () => copier(await texteCopie(LEC.v, vs), 'Versets copiés');
-  $('#s-copier2') && ($('#s-copier2').onclick = async () => copier(`${await texteCopie(LEC.v, vs)}\n\n${await texteCopie(v2, vs)}`, 'Deux versions copiées'));
+  $('#s-copier2') && ($('#s-copier2').onclick = async () => { const blocs = []; for (const x of [LEC.v, ...autres]) blocs.push(await texteCopie(x, vs)); copier(blocs.join('\n\n'), `${blocs.length} versions copiées`); });
   $('#s-toutes').onclick = () => toutesVersions(vs);
   $('#s-lien').onclick = () => copier(`${location.origin}${location.pathname}#/bible/${LEC.v}/${LEC.code}/${LEC.c}/${vs[0]}${vs.length > 1 ? '-' + vs[vs.length - 1] : ''}`, 'Lien copié');
   $('#s-x').onclick = () => { LEC.sel.clear(); $$('.v.sel').forEach((x) => x.classList.remove('sel')); majSelection(); };
@@ -474,11 +489,12 @@ function choisirLivre() {
   if (matchMedia('(pointer: fine)').matches) q.focus();
 }
 function choisirVersion(cible) {
-  const actuelle = cible === 'v' ? LEC.v : pref.v2;
+  const actuelle = cible === 'v' ? LEC.v : pref[cible];
+  const prises = [LEC.v, ...versionsAutres()].filter((x) => x !== actuelle);
   const familles = ['Original', 'Protestante', 'Catholique', 'Moderne', 'Ancienne'];
-  const f = ouvrirFeuille(`<div class="feuille-tete"><h2>${cible === 'v' ? 'Choisir la version' : 'Comparer avec…'}</h2><a class="lien-fleche" href="#/versions" style="color:var(--l-accent);font-size:.85rem">Sources</a><button class="ico-btn" id="fv-x" aria-label="Fermer">${ICO.x}</button></div>
+  const f = ouvrirFeuille(`<div class="feuille-tete"><h2>${cible === 'v' ? 'Choisir la version' : cible === 'v3' ? 'Ajouter une troisième version' : 'Comparer avec…'}</h2><a class="lien-fleche" href="#/versions" style="color:var(--l-accent);font-size:.85rem">Sources</a><button class="ico-btn" id="fv-x" aria-label="Fermer">${ICO.x}</button></div>
     <div class="feuille-corps"><div class="liste-versions">${[...VERSIONS].sort((a, b) => familles.indexOf(a.famille) - familles.indexOf(b.famille)).map((v) => `
-      <button class="carte-version${v.id === actuelle ? ' actif' : ''}" data-v="${v.id}" ${cible === 'v2' && v.id === LEC.v ? 'disabled style="opacity:.4"' : ''}>
+      <button class="carte-version${v.id === actuelle ? ' actif' : ''}" data-v="${v.id}" ${cible !== 'v' && prises.includes(v.id) ? 'disabled style="opacity:.4"' : ''}>
         <span class="h"><span class="sigle">${esc(v.court)}</span><b>${esc(v.nom)}</b>${v.strong ? '<span class="tag">Strong</span>' : ''}</span>
         <small>${esc(v.famille)} · ${v.annee} · ${Object.keys(v.livres).length} livres${v.livres[LEC.code] ? '' : ' · sans ce livre'}</small>
         <p>${esc(v.desc)}</p></button>`).join('')}</div></div>`, { large: true });
@@ -486,7 +502,7 @@ function choisirVersion(cible) {
   $$('[data-v]', f).forEach((b) => (b.onclick = () => {
     fermerFeuille();
     if (cible === 'v') aller(`#/bible/${b.dataset.v}/${LEC.code}/${LEC.c}`);
-    else { pref.v2 = b.dataset.v; sauver(); majBarre(); rendreChapitre(); }
+    else { pref[cible] = b.dataset.v; sauver(); majBarre(); rendreChapitre(); majSelection(); }
   }));
 }
 function reglages() {

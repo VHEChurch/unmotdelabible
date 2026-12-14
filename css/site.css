@@ -564,3 +564,29 @@ body.lecture { background: var(--l-fond); }
 .tv > *, .affecte li > * { min-width: 0; }
 @media (max-width: 700px) { .affecte { grid-template-columns: minmax(0, 1fr) !important; } .tv .droite { white-space: normal; } }
 main { overflow-x: clip; }
+
+/* ---- Comparaison de deux ou trois versions ---- */
+.double .colonnes { grid-template-columns: repeat(var(--nc, 2), minmax(0, 1fr)); }
+.page-texte.triple { max-width: 1480px; }
+.triple .colonnes { gap: 0 36px; }
+.triple .texte { font-size: calc(var(--l-taille) * .9); }
+.col-tete button { margin-left: 6px; }
+.col-tete .ajouter { color: var(--l-accent); border-bottom-color: var(--l-accent); }
+@media (max-width: 1100px) {
+  .triple .colonnes { grid-template-columns: minmax(0, 1fr); }
+  .triple .cel-a { border-bottom: 0; padding-bottom: 0; }
+  .triple .cel-b { padding: 2px 0 10px; font-size: calc(var(--l-taille) * .84); color: var(--l-texte-2); border-bottom: 0; }
+  .triple .cel-c { padding-bottom: 16px; border-bottom: 1px solid color-mix(in srgb, var(--l-filet) 60%, transparent); }
+  .triple .cel-b:not(:empty)::before { content: attr(data-court); font: 700 .62rem var(--sans); letter-spacing: .12em; color: var(--l-texte-3); margin-right: 8px; }
+}
+/* Sur téléphone (et en triple sur tablette) : les en-têtes deviennent des lignes de réglage en haut */
+@media (max-width: 1100px) {
+  .triple .col-tete { display: flex !important; position: static; margin-bottom: 6px; padding: 8px 0; flex-wrap: wrap; }
+  .triple .col-tete:nth-child(3) { margin-bottom: 22px; }
+}
+@media (max-width: 620px) {
+  .double .col-tete, .double .col-tete-b { display: flex !important; position: static; margin-bottom: 6px; padding: 8px 0; flex-wrap: wrap; }
+  .double .col-tete:not(.col-tete-b):not(.col-tete-c) { display: none !important; }
+  .double .col-tete-b:last-of-type, .double .col-tete-c { margin-bottom: 22px; }
+}
+.triple ~ .nav-chap { display: none; }
