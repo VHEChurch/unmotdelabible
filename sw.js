@@ -2,7 +2,7 @@
 // Rend le site installable et lisible hors connexion pour les Bibles libres déjà ouvertes.
 // Rien de ce qui vient d'un autre site n'est gardé : la Bible du Semeur et l'audio YouVersion
 // sont toujours demandés en direct (exigence de Biblica et de YouVersion).
-const VERSION = 'umb-2026-12-19j';
+const VERSION = 'umb-2026-12-19k';
 const COQUILLE = [
   './', 'index.html', 'manifest.webmanifest', 'config.json',
   'js/morph.js?v=3',
@@ -28,7 +28,7 @@ self.addEventListener('fetch', (e) => {
 
   // Pages et réglages : le réseau d'abord, la copie si on est hors connexion
   if (req.mode === 'navigate' || url.pathname.endsWith('/config.json')) {
-    e.respondWith(fetch(req).then((r) => { const copie = r.clone(); caches.open(VERSION).then((c) => c.put(req.mode === 'navigate' ? 'index.html' : req, copie)); return r; })
+    e.respondWith(fetch(req, { cache: 'no-cache' }).then((r) => { const copie = r.clone(); caches.open(VERSION).then((c) => c.put(req.mode === 'navigate' ? 'index.html' : req, copie)); return r; })
       .catch(() => caches.match(req.mode === 'navigate' ? 'index.html' : req)));
     return;
   }
