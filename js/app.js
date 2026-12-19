@@ -1152,7 +1152,7 @@ function carteInstaller() {
   const b = document.createElement('button'); b.className = 'carte-installer'; b.id = 'a-installer';
   b.innerHTML = '<img src="img/icone-192.png" alt="" width="44" height="44"><span><b>Installer l’application</b><small>Un mot de la Bible sur votre écran d’accueil</small></span><i>Installer</i>';
   b.onclick = installer;
-  $('.heros')?.after(b);
+  ($('.chiffres') ?? $('.heros'))?.after(b);
 }
 
 // ======================================================================
@@ -1393,7 +1393,7 @@ function cartePlanAccueil() {
   if (p) { const e = etatPlan(p); const j = e.premierAFaire && e.premierAFaire < e.auj ? e.premierAFaire : e.auj; c.href = '#/plan';
     c.innerHTML = `<span class="cpa-ico">${Math.round(e.pct)}%</span><span><small>Mon plan · jour ${j} sur ${e.n}</small><b>${esc(resumeJour(p.jours[j - 1]))}</b></span><i>${e.fini ? 'Terminé' : 'Lire'}</i>`; }
   else { c.href = '#/plan/nouveau'; c.innerHTML = '<span class="cpa-ico">✦</span><span><small>Plan de lecture</small><b>Lisez la Bible à votre rythme</b></span><i>Créer</i>'; }
-  $('.heros')?.after(c);
+  ($('.chiffres') ?? $('.heros'))?.after(c);
 }
 
 // ======================================================================
@@ -1503,7 +1503,7 @@ async function preparerMeditation([v0, code, c0, plage]) {
   $$('[data-min]', f).forEach((x) => (x.onclick = () => { minutes = +x.dataset.min; $$('[data-min]', f).forEach((y) => y.classList.toggle('actif', y === x)); }));
   $('#mp-x', f).onclick = () => { fermerFeuille(); history.replaceState(null, '', '#/meditation'); };
   $('#mp-go', f).onclick = async () => {
-    const musique = $('#mp-musique', f).checked; fermerFeuille();
+    const musique = $('#mp-musique', f).checked ? creerMusique() : null; musique?.monter(); fermerFeuille();
     const livre = await livreJSON(v, code, c); const ch = livre[c - 1] ?? [];
     const texte = vs.map((k) => plat(ch[k - 1])).filter(Boolean).join(' ');
     if (!texte) { toast('Passage introuvable'); return; }
@@ -1517,21 +1517,34 @@ async function preparerMeditation([v0, code, c0, plage]) {
 // ---------- Musique douce (synthétisée dans le navigateur) ----------
 function creerMusique() {
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
-  const ctx = new AC(); const maitre = ctx.createGain(); maitre.gain.value = 0;
-  const filtre = ctx.createBiquadFilter(); filtre.type = 'lowpass'; filtre.frequency.value = 900; filtre.Q.value = 0.4;
-  const retard = ctx.createDelay(1.5); retard.delayTime.value = 0.9; const retour = ctx.createGain(); retour.gain.value = 0.35;
-  filtre.connect(maitre); filtre.connect(retard); retard.connect(retour); retour.connect(retard); retour.connect(maitre); maitre.connect(ctx.destination);
-  const ACC = [[146.83, 220, 329.63, 369.99], [123.47, 185, 293.66, 369.99], [98, 196, 293.66, 329.63], [110, 220, 277.18, 329.63]];
-  const voix = ACC[0].map((fr, i) => { const o = ctx.createOscillator(); o.type = i ? 'sine' : 'triangle'; o.frequency.value = fr; const g = ctx.createGain(); g.gain.value = i ? 0.05 : 0.07; const l = ctx.createOscillator(); l.frequency.value = 0.05 + i * 0.03; const lg = ctx.createGain(); lg.gain.value = 0.025; l.connect(lg); lg.connect(g.gain); l.start(); o.connect(g); g.connect(filtre); o.start(); return o; });
-  let n = 0; const tour = setInterval(() => { n = (n + 1) % ACC.length; const t = ctx.currentTime; voix.forEach((o, i) => o.frequency.setTargetAtTime(ACC[n][i], t, 2.2)); }, 14000);
-  let volume = 0.55;
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
+  const ctx = new AC(); ctx.resume?.();
+  // débloque la sortie sur iPhone : un son muet joué dans le toucher
+  const amorce = ctx.createBufferSource(); amorce.buffer = ctx.createBuffer(1, 1, 22050); amorce.connect(ctx.destination); amorce.start(0);
+  const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 3; comp.connect(ctx.destination);
+  const maitre = ctx.createGain(); maitre.gain.value = 0; maitre.connect(comp);
+  const filtre = ctx.createBiquadFilter(); filtre.type = 'lowpass'; filtre.frequency.value = 2600; filtre.Q.value = 0.3;
+  const retard = ctx.createDelay(2); retard.delayTime.value = 0.75; const retour = ctx.createGain(); retour.gain.value = 0.3;
+  filtre.connect(maitre); filtre.connect(retard); retard.connect(retour); retour.connect(retard); retour.connect(maitre);
+  // accords D, Bm, G, A : basse, accord médium et une octave haute (que le haut-parleur d’un téléphone sait rendre)
+  const ACC = [[146.83, 293.66, 369.99, 440, 587.33, 739.99], [123.47, 246.94, 293.66, 369.99, 493.88, 587.33], [98, 196, 246.94, 293.66, 392, 493.88], [110, 220, 277.18, 329.63, 440, 554.37]];
+  const NIV = [0.16, 0.11, 0.09, 0.09, 0.05, 0.035];
+  const voix = ACC[0].map((fr, i) => {
+    const o = ctx.createOscillator(); o.type = i === 0 ? 'triangle' : 'sine'; o.frequency.value = fr; o.detune.value = (i % 2 ? 4 : -4);
+    const g = ctx.createGain(); g.gain.value = NIV[i];
+    const l = ctx.createOscillator(); l.frequency.value = 0.07 + i * 0.023; const lg = ctx.createGain(); lg.gain.value = NIV[i] * 0.35; l.connect(lg); lg.connect(g.gain); l.start();
+    o.connect(g); g.connect(filtre); o.start(); return o;
+  });
+  let n = 0; const tour = setInterval(() => { n = (n + 1) % ACC.length; const t = ctx.currentTime; voix.forEach((o, i) => o.frequency.setTargetAtTime(ACC[n][i], t, 1.8)); }, 12000);
+  let volume = 0.8; let actif = false;
   return {
     ctx, get volume() { return volume; },
-    monter() { ctx.resume(); maitre.gain.setTargetAtTime(volume, ctx.currentTime, 2.5); },
-    couper() { maitre.gain.setTargetAtTime(0, ctx.currentTime, 0.6); },
-    regler(x) { volume = x; maitre.gain.setTargetAtTime(x, ctx.currentTime, 0.3); },
-    cloche() { const t = ctx.currentTime; [523.25, 784, 1046.5].forEach((fr, i) => { const o = ctx.createOscillator(); o.frequency.value = fr; const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.09 / (i + 1), t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 4.5); o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + 4.6); }); },
-    fin() { clearInterval(tour); maitre.gain.setTargetAtTime(0, ctx.currentTime, 0.8); setTimeout(() => ctx.close(), 2500); },
+    monter() { actif = true; ctx.resume?.(); maitre.gain.cancelScheduledValues(ctx.currentTime); maitre.gain.setTargetAtTime(volume, ctx.currentTime, 1.2); },
+    couper() { actif = false; maitre.gain.cancelScheduledValues(ctx.currentTime); maitre.gain.setTargetAtTime(0, ctx.currentTime, 0.4); },
+    baisser(x) { if (actif) { maitre.gain.cancelScheduledValues(ctx.currentTime); maitre.gain.setTargetAtTime(volume * x, ctx.currentTime, 0.3); } },
+    regler(x) { volume = x; if (actif) maitre.gain.setTargetAtTime(x, ctx.currentTime, 0.3); },
+    cloche() { ctx.resume?.(); const t = ctx.currentTime; [523.25, 784, 1046.5].forEach((fr, i) => { const o = ctx.createOscillator(); o.frequency.value = fr; const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.16 / (i + 1), t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 4.5); o.connect(g); g.connect(comp); o.start(t); o.stop(t + 4.6); }); },
+    fin() { clearInterval(tour); actif = false; maitre.gain.setTargetAtTime(0, ctx.currentTime, 0.8); setTimeout(() => ctx.close?.(), 2500); },
   };
 }
 
@@ -1541,6 +1554,7 @@ function arreterMeditation() {
   if (!MED) return;
   const m = MED; MED = null;
   clearInterval(m.tic); m.musique?.fin(); m.verrou?.release?.().catch(() => {});
+  m.dicteeOn = false; try { m.dictee?.stop(); } catch {}
   if (m.rec && m.rec.state !== 'inactive') m.rec.stop();
   m.el.remove(); document.body.classList.remove('en-meditation');
   const e = carnet().find((x) => x.id === m.id);
@@ -1568,10 +1582,11 @@ function lancerMeditation({ v, code, c, vs, texte, avant, apres, minutes, musiqu
       <p class="med-contexte apres" id="md-apres">${esc(apres)}</p>
       <p class="med-consigne" id="md-consigne"></p>
       <p class="med-question" id="md-question" aria-live="polite"></p>
+      <div class="med-dictee" id="md-dictee" hidden><i></i><span id="md-dictee-txt"></span><button class="med-dictee-stop" id="md-dictee-stop">Arrêter</button></div>
       <div class="med-saisie" id="md-saisie" hidden><textarea id="md-texte" rows="3" placeholder="Écrivez ici…"></textarea></div>
     </main>
     <footer class="med-bas">
-      <button class="med-ico" id="md-son" aria-label="Musique" aria-pressed="${musique}">${ICO_MED.son}</button>
+      <button class="med-ico" id="md-son" aria-label="Musique" aria-pressed="${!!musique}">${ICO_MED.son}</button>
       <button class="med-ico" id="md-rec" aria-label="Enregistrer ma voix" aria-pressed="false">${ICO_MED.micro}<em id="md-rec-t"></em></button>
       <button class="med-pause" id="md-pause" aria-label="Pause">${ICO.play}</button>
       <button class="med-ico" id="md-carnet" aria-label="Mon carnet">${ICO_MED.note}</button>
@@ -1580,7 +1595,7 @@ function lancerMeditation({ v, code, c, vs, texte, avant, apres, minutes, musiqu
     <section class="med-tiroir" id="md-tiroir" hidden><div class="med-tiroir-tete"><b>Mon carnet</b><button class="med-ico" id="md-tiroir-x" aria-label="Fermer">${ICO.x}</button></div><div id="md-tiroir-corps"></div></section>`;
   el.style.setProperty('--v-taille', texte.length < 140 ? 'clamp(1.5rem, 3.8vw, 2.4rem)' : texte.length < 260 ? 'clamp(1.22rem, 3vw, 2rem)' : 'clamp(1.06rem, 2.4vw, 1.7rem)');
   document.body.append(el); document.body.classList.add('en-meditation');
-  MED = { id, el, t: 0, reel: 0, pause: false, etape: -1, musique: musique ? creerMusique() : null, rec: null, recDebut: 0 };
+  MED = { id, el, t: 0, reel: 0, pause: false, etape: -1, musique, rec: null, recDebut: 0 };
   const m = MED;
   m.musique?.monter();
   navigator.wakeLock?.request?.('screen').then((w) => { if (MED === m) m.verrou = w; else w.release(); }).catch(() => {});
@@ -1613,6 +1628,7 @@ function lancerMeditation({ v, code, c, vs, texte, avant, apres, minutes, musiqu
   };
   const finir = () => {
     sauverNote(); clearInterval(m.tic); m.musique?.cloche(); m.musique?.couper();
+    m.dicteeOn = false; try { m.dictee?.stop(); } catch {}
     if (m.rec && m.rec.state !== 'inactive') m.rec.stop();
     majEntree(id, (x) => (x.duree = Math.round(m.reel)));
     el.dataset.etape = 'fin'; E('#md-temps').textContent = '';
@@ -1642,22 +1658,48 @@ function lancerMeditation({ v, code, c, vs, texte, avant, apres, minutes, musiqu
   E('#md-pause').onclick = (ev) => { m.pause = !m.pause; ev.currentTarget.classList.toggle('en-pause', m.pause); ev.currentTarget.setAttribute('aria-label', m.pause ? 'Reprendre' : 'Pause'); el.classList.toggle('en-pause', m.pause); if (m.pause) m.musique?.couper(); else m.musique?.monter(); };
   E('#md-son').onclick = (ev) => {
     if (!m.musique) { m.musique = creerMusique(); m.musique?.monter(); ev.currentTarget.setAttribute('aria-pressed', 'true'); return; }
-    const on = ev.currentTarget.getAttribute('aria-pressed') !== 'true'; ev.currentTarget.setAttribute('aria-pressed', on); on ? m.musique.monter() : m.musique.couper();
+    m.musique.ctx.resume?.();
+    const on = ev.currentTarget.getAttribute('aria-pressed') !== 'true'; ev.currentTarget.setAttribute('aria-pressed', on); on ? m.musique.monter() : m.musique.couper(); toast(on ? 'Musique activée' : 'Musique coupée');
+  };
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const arreterMicro = () => { m.dicteeOn = false; try { m.dictee?.stop(); } catch {} if (m.rec?.state === 'recording') m.rec.stop(); else finMicro(); };
+  const finMicro = () => { const b = E('#md-rec'); if (!b) return; b.setAttribute('aria-pressed', 'false'); b.classList.remove('rec'); E('#md-rec-t').textContent = ''; E('#md-dictee').hidden = true; m.musique?.baisser(1); sauverNote(); };
+  const ajouterTexte = (txt) => {
+    const t = E('#md-texte'); if (!t) return;
+    if (E('#md-saisie').hidden) E('#md-saisie').hidden = false;
+    t.value = (t.value.trim() ? t.value.trim() + ' ' : '') + txt.trim(); t.dispatchEvent(new Event('input'));
   };
   E('#md-rec').onclick = async (ev) => {
     const b = ev.currentTarget;
-    if (m.rec?.state === 'recording') { m.rec.stop(); return; }
-    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return toast('L’enregistrement n’est pas possible sur ce navigateur');
-    let flux; try { flux = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); } catch { return toast('Micro refusé : autorisez-le dans les réglages du navigateur'); }
-    const morceaux = []; const rec = new MediaRecorder(flux); m.rec = rec;
-    rec.ondataavailable = (e2) => e2.data.size && morceaux.push(e2.data);
-    rec.onstop = async () => {
-      flux.getTracks().forEach((t) => t.stop()); b.setAttribute('aria-pressed', 'false'); b.classList.remove('rec'); E('#md-rec-t') && (E('#md-rec-t').textContent = '');
-      if (!morceaux.length) return;
-      const aid = `${id}-a${Date.now().toString(36)}`;
-      try { await audioMettre(aid, new Blob(morceaux, { type: rec.mimeType || 'audio/webm' })); majEntree(id, (x) => x.audios.push(aid)); toast('Prière enregistrée dans le carnet'); } catch { toast('Enregistrement impossible sur cet appareil'); }
-    };
-    rec.start(); m.recDebut = performance.now(); b.setAttribute('aria-pressed', 'true'); b.classList.add('rec'); toast('Enregistrement… touchez encore pour arrêter');
+    if (b.classList.contains('rec')) return arreterMicro();
+    if (!navigator.mediaDevices?.getUserMedia) return toast('Le micro n’est pas disponible sur ce navigateur');
+    m.musique?.baisser(0.15);
+    b.setAttribute('aria-pressed', 'true'); b.classList.add('rec'); m.recDebut = performance.now(); m.sansVoix = false;
+    E('#md-dictee').hidden = false; E('#md-dictee-txt').textContent = SR ? 'Parlez : vos mots s’écrivent ici.' : 'Enregistrement de votre voix…';
+    // a. dictée : les mots s’écrivent dans le carnet
+    if (SR) {
+      const r = new SR(); r.lang = 'fr-FR'; r.continuous = true; r.interimResults = true; m.dictee = r; m.dicteeOn = true;
+      r.onresult = (e2) => { let prov = ''; for (let i = e2.resultIndex; i < e2.results.length; i++) { const res = e2.results[i]; if (res.isFinal) ajouterTexte(res[0].transcript); else prov += res[0].transcript; } E('#md-dictee-txt').textContent = prov || 'Je vous écoute…'; };
+      r.onerror = (e2) => { if (e2.error === 'not-allowed' || e2.error === 'service-not-allowed') { m.dicteeOn = false; if (m.sansVoix || !window.MediaRecorder) { finMicro(); toast('Micro refusé : autorisez-le dans les réglages du navigateur'); } else E('#md-dictee-txt').textContent = 'La dictée n’est pas disponible ici : seule votre voix est enregistrée.'; } };
+      r.onend = () => { if (m.dicteeOn && MED === m) { try { r.start(); } catch {} } };
+      try { r.start(); } catch {}
+    }
+    // b. enregistrement de la voix, gardé dans le carnet
+    if (window.MediaRecorder) {
+      let flux; try { flux = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); } catch { flux = null; }
+      if (!flux) { m.sansVoix = true; if (!SR || !m.dicteeOn) { finMicro(); toast('Micro refusé : autorisez-le dans les réglages du navigateur'); } return; }
+      if (!b.classList.contains('rec')) { flux.getTracks().forEach((t) => t.stop()); return; }
+      const morceaux = []; let rec; try { rec = new MediaRecorder(flux); } catch { flux.getTracks().forEach((t) => t.stop()); return; }
+      m.rec = rec;
+      rec.ondataavailable = (e2) => e2.data.size && morceaux.push(e2.data);
+      rec.onstop = async () => {
+        flux.getTracks().forEach((t) => t.stop()); finMicro();
+        if (!morceaux.length || performance.now() - m.recDebut < 1200) return;
+        const aid = `${id}-a${Date.now().toString(36)}`;
+        try { await audioMettre(aid, new Blob(morceaux, { type: rec.mimeType || 'audio/webm' })); majEntree(id, (x) => x.audios.push(aid)); toast('Prière gardée dans le carnet : texte et voix'); } catch { toast('Texte gardé ; la voix n’a pas pu être enregistrée sur cet appareil'); }
+      };
+      rec.start(1000);
+    }
   };
   E('#md-carnet').onclick = async () => {
     sauverNote();
@@ -1667,6 +1709,7 @@ function lancerMeditation({ v, code, c, vs, texte, avant, apres, minutes, musiqu
     for (const [i, a] of (e.audios ?? []).entries()) { const blob = await audioLire(a).catch(() => null); if (blob) $('#md-tiroir-audios', el).insertAdjacentHTML('beforeend', `<div class="med-audio"><small>Prière ${i + 1}</small><audio controls src="${URL.createObjectURL(blob)}"></audio></div>`); }
     t.hidden = false;
   };
+  E('#md-dictee-stop').onclick = () => arreterMicro();
   E('#md-tiroir-x').onclick = () => (E('#md-tiroir').hidden = true);
   el.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') E('#md-x').click(); if (ev.key === ' ' && ev.target.tagName !== 'TEXTAREA') { ev.preventDefault(); E('#md-pause').click(); } });
   el.tabIndex = -1; el.focus();

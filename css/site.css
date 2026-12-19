@@ -968,3 +968,19 @@ body.en-meditation .onglets, body.en-meditation #ecoute { display: none !importa
 .meditation[data-etape="contexte"] .med-contexte { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: .92rem; }
 .med-durees .choix-carte { align-items: center; }
 @media (max-width: 600px) { .med-centre { gap: 10px; padding-bottom: 12px; } .med-consigne { font-size: .95rem; } .med-saisie textarea { min-height: 70px; } }
+/* Accueil aéré (19.12) : accents des titres, cartes sous les chiffres */
+.h1 { line-height: 1.02; }
+.h2 { line-height: 1.1; }
+.h1 .or, .h2 .or { padding: .14em 0 .06em; }
+.carte-plan-accueil b { white-space: normal; overflow: visible; }
+.chiffres + .carte-plan-accueil, .chiffres + .carte-installer { margin-top: 22px; }
+@media (max-width: 760px) {
+  .chiffres { margin-top: -28px; }
+  .carte-installer small { white-space: normal; }
+  .carte-plan-accueil + .carte-installer, .carte-installer + .carte-plan-accueil { margin-top: 12px; }
+}
+.med-dictee { display: flex; align-items: center; gap: 12px; width: min(620px, 100%); padding: 10px 10px 10px 16px; border-radius: 16px; background: rgba(217,70,28,.18); border: 1px solid rgba(255,122,78,.45); text-align: left; font-size: .95rem; color: #FFE7D6; }
+.med-dictee[hidden] { display: none; }
+.med-dictee i { width: 10px; height: 10px; border-radius: 50%; background: #FF5B2E; flex: none; animation: pulse 1.2s ease-in-out infinite; }
+.med-dictee span { flex: 1; font-family: var(--serif); font-style: italic; }
+.med-dictee-stop { flex: none; min-height: 40px; padding: 0 16px; border-radius: 999px; border: 0; background: #FFF8EE; color: #1B1320; font-weight: 800; font-size: .85rem; cursor: pointer; }
