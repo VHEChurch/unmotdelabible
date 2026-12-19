@@ -1,16 +1,25 @@
 {
+  "id": "./",
   "name": "Un mot de la Bible",
   "short_name": "Un mot",
-  "description": "La Bible en français, mot à mot.",
-  "start_url": "./",
+  "description": "La Bible en français, mot à mot : 16 versions, le grec et l’hébreu, l’audio et les capsules.",
+  "start_url": "./#/",
   "scope": "./",
   "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
   "background_color": "#14101C",
-  "theme_color": "#14101C",
+  "theme_color": "#FBF8F3",
   "lang": "fr",
+  "dir": "ltr",
+  "categories": ["books", "education", "lifestyle"],
   "icons": [
     { "src": "img/icone-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "img/icone-512.png", "sizes": "512x512", "type": "image/png" },
     { "src": "img/icone-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Ouvrir la Bible", "short_name": "Bible", "url": "./#/bible", "icons": [{ "src": "img/icone-192.png", "sizes": "192x192" }] },
+    { "name": "Les capsules", "short_name": "Capsules", "url": "./#/mots", "icons": [{ "src": "img/icone-192.png", "sizes": "192x192" }] },
+    { "name": "Lexique grec et hébreu", "short_name": "Lexique", "url": "./#/lexique", "icons": [{ "src": "img/icone-192.png", "sizes": "192x192" }] }
   ]
 }

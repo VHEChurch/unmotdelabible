@@ -193,7 +193,10 @@ function route() {
   fermerFeuille(); fermerPanneau(); $('#selection').hidden = true;
   document.body.classList.toggle('lecture', page === 'bible' || page === 'recherche');
   $$('.tete-nav a, .tete-don').forEach((a) => a.classList.toggle('actif', a.dataset.nav === (page === 'recherche' ? 'bible' : page)));
-  const vues = { '': accueil, bible: lecteur, recherche: recherche, strong: pageStrong, lexique: pageLexique, mots: pageMots, projet: pageProjet, soutenir: pageSoutenir, versions: pageVersions };
+  const onglet = ['recherche'].includes(page) ? 'bible' : ['strong'].includes(page) ? 'lexique' : ['projet', 'versions', 'soutenir'].includes(page) ? 'plus' : page;
+  $$('#onglets [data-onglet]').forEach((a) => { const on = a.dataset.onglet === onglet; a.classList.toggle('actif', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  document.body.classList.remove('barres-cachees');
+  const vues = { '': () => { accueil(); carteInstaller(); }, bible: lecteur, recherche: recherche, strong: pageStrong, lexique: pageLexique, mots: pageMots, projet: pageProjet, soutenir: pageSoutenir, versions: pageVersions };
   (vues[page] ?? accueil)(rest);
   if (page !== 'bible') window.scrollTo(0, 0);
 }
@@ -351,12 +354,14 @@ async function lecteur(rest) {
 function barreLecteur() {
   const { v, code, c } = LEC; const ver = PAR_V[v]; const l = livreDe(code);
   return `<div class="barre">
-    <button class="choix livre" id="b-livre" aria-haspopup="dialog">${esc(l.nom)} ${c} ${ICO.bas}</button>
+    <button class="choix livre" id="b-livre" aria-haspopup="dialog" aria-label="${esc(l.nom)} ${c}, changer de livre ou de chapitre"><span class="nom-long">${esc(l.nom)} ${c}</span><span class="nom-court">${esc(l.abr ?? l.nom)} ${c}</span> ${ICO.bas}</button>
     <button class="choix" id="b-version" aria-haspopup="dialog" title="${esc(ver.nom)}">${esc(ver.court)} <small>${esc(ver.nom.replace(/ · .*/, ''))}</small> ${ICO.bas}</button>
     <button class="bascule" id="b-comparer" aria-pressed="${!!pref.v2}" title="Comparer des versions"><span aria-hidden="true">⫴</span><span class="txt">Comparer</span></button>
     <button class="bascule" id="b-strong" aria-pressed="${pref.strong}" title="Afficher le grec et l’hébreu (Strong)"><span class="g">α</span><span class="txt">Strong</span></button>
     <button class="bascule" id="b-ecouter" title="Écouter ce chapitre"${AUDIOS && LEC && audiosPour(LEC.code, LEC.c).length ? '' : ' hidden'}>${ICO.casque}<span class="txt">Écouter</span></button>
     <span class="espace"></span>
+    <button class="ico-btn mobile-seul" id="b-chercher" aria-label="Chercher dans la Bible">${ICO.loupe}</button>
+    <button class="ico-btn mobile-seul" id="b-plus-lect" aria-label="Plus d’options de lecture"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="18.5" cy="12" r="1.7" fill="currentColor"/></svg></button>
     <form class="barre-recherche" id="f-barre" role="search">${ICO.loupe}<input name="q" placeholder="Passage, mot, G26…" aria-label="Chercher" autocomplete="off"></form>
     <button class="ico-btn" id="b-reglages" aria-label="Réglages de lecture">${ICO.aa}</button>
   </div>`;
@@ -367,6 +372,8 @@ function brancherBarre() {
   $('#b-comparer').addEventListener('click', () => { if (pref.v2) { pref.v2 = null; pref.v3 = null; sauver(); rendreChapitre(); majBarre(); } else choisirVersion('v2'); });
   $('#b-strong').addEventListener('click', () => { pref.strong = !pref.strong; sauver(); majBarre(); rendreChapitre(); if (pref.strong) toast(versionStrong() === 'org' || LEC.v === 'org' ? 'Touchez un mot hébreu ou grec pour ouvrir sa fiche' : 'Touchez un mot souligné pour ouvrir le grec ou l’hébreu'); });
   $('#b-reglages').addEventListener('click', reglages);
+  $('#b-chercher').addEventListener('click', feuilleRecherche);
+  $('#b-plus-lect').addEventListener('click', optionsLecture);
   $('#b-ecouter').addEventListener('click', () => ecouter(LEC.code, LEC.c, { depuis: LEC.sel.size ? Math.min(...LEC.sel) : null }));
   $('#f-barre').addEventListener('submit', (e) => { e.preventDefault(); chercherGlobal(e.target.q.value); e.target.q.blur(); });
 }
@@ -1052,3 +1059,94 @@ document.addEventListener('keydown', (e) => {
 });
 
 init().catch((e) => { console.error(e); app.innerHTML = '<div class="page"><p>Le site n’a pas pu se charger. Rechargez la page.</p></div>'; });
+
+// ======================================================================
+// APPLICATION · téléphone, installation, hors connexion
+// ======================================================================
+const estInstallee = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const estIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+let invitation = null;
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); invitation = e; document.body.classList.add('installable'); });
+addEventListener('appinstalled', () => { invitation = null; document.body.classList.remove('installable'); toast('Application installée'); });
+if (estInstallee()) document.body.classList.add('installee');
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+
+async function installer() {
+  if (estInstallee()) { toast('L’application est déjà installée'); return; }
+  if (invitation) { invitation.prompt(); const { outcome } = await invitation.userChoice; invitation = null; if (outcome === 'accepted') document.body.classList.remove('installable'); return; }
+  const ios = estIOS();
+  const f = ouvrirFeuille(`<div class="feuille-tete"><h2>Installer l’application</h2><button class="ico-btn" id="i-x" aria-label="Fermer">${ICO.x}</button></div>
+    <div class="feuille-corps etapes-install">
+      <img src="img/icone-192.png" alt="" width="72" height="72">
+      <p>Ajoutez <b>Un mot de la Bible</b> à votre écran d’accueil : elle s’ouvre en plein écran, comme une application, et garde les chapitres déjà lus hors connexion.</p>
+      <ol>${ios
+        ? '<li>Touchez le bouton <b>Partager</b> <span class="pict">⬆︎</span> en bas de Safari.</li><li>Choisissez <b>Sur l’écran d’accueil</b>.</li><li>Touchez <b>Ajouter</b>.</li>'
+        : '<li>Ouvrez le menu du navigateur <span class="pict">⋮</span>.</li><li>Choisissez <b>Installer l’application</b> ou <b>Ajouter à l’écran d’accueil</b>.</li><li>Confirmez.</li>'}</ol>
+    </div>`);
+  $('#i-x', f).onclick = fermerFeuille;
+}
+
+function menuPlus() {
+  const f = ouvrirFeuille(`<div class="feuille-tete"><h2>Un mot de la Bible</h2><button class="ico-btn" id="m-x" aria-label="Fermer">${ICO.x}</button></div>
+    <div class="feuille-corps menu-plus">
+      ${estInstallee() ? '' : `<button class="ligne-menu mise-avant" id="m-installer"><img src="img/icone-192.png" alt="" width="44" height="44"><span><b>Installer l’application</b><small>Sur l’écran d’accueil, en plein écran</small></span></button>`}
+      <a class="ligne-menu" href="#/projet"><span class="pastille-ico">✦</span><span><b>Le projet</b><small>La vision et ce qui arrive</small></span></a>
+      <a class="ligne-menu" href="#/versions"><span class="pastille-ico">§</span><span><b>Les versions</b><small>${NB_FR()} Bibles françaises et leurs sources</small></span></a>
+      <a class="ligne-menu" href="#/soutenir"><span class="pastille-ico">♥</span><span><b>Soutenir</b><small>Porter le projet avec nous</small></span></a>
+      <div class="reseaux-menu">
+        <a href="https://www.youtube.com/@pasteurhamed" target="_blank" rel="noopener">YouTube</a><a href="https://www.instagram.com/un_mot_de_la_bible/" target="_blank" rel="noopener">Instagram</a><a href="https://www.tiktok.com/@hamedorouzime" target="_blank" rel="noopener">TikTok</a><a href="https://www.facebook.com/1499728966553646" target="_blank" rel="noopener">Facebook</a>
+      </div>
+    </div>`);
+  $('#m-x', f).onclick = fermerFeuille;
+  $('#m-installer', f) && ($('#m-installer', f).onclick = () => { fermerFeuille(); installer(); });
+  $$('a.ligne-menu', f).forEach((a) => a.addEventListener('click', fermerFeuille));
+}
+$('#onglet-plus')?.addEventListener('click', menuPlus);
+
+function feuilleRecherche() {
+  const f = ouvrirFeuille(`<form class="feuille-tete" id="fr-form" role="search">${ICO.loupe}<input name="q" placeholder="Jean 3.16, amour, G26…" aria-label="Chercher" autocomplete="off" enterkeyhint="search"><button class="ico-btn" type="button" id="fr-x" aria-label="Fermer">${ICO.x}</button></form>
+    <div class="feuille-corps"><p class="aide-recherche">Un passage (<b>Rm 8.28</b>), un ou plusieurs mots (<b>berger</b>), ou un numéro Strong (<b>G26</b>).</p></div>`);
+  $('#fr-x', f).onclick = fermerFeuille;
+  $('#fr-form', f).onsubmit = (e) => { e.preventDefault(); const q = e.target.q.value.trim(); if (!q) return; fermerFeuille(); chercherGlobal(q); };
+  setTimeout(() => $('input', f).focus(), 60);
+}
+function optionsLecture() {
+  const f = ouvrirFeuille(`<div class="feuille-tete"><h2>Lecture</h2><button class="ico-btn" id="o-x" aria-label="Fermer">${ICO.x}</button></div>
+    <div class="feuille-corps menu-plus">
+      <button class="ligne-menu" id="o-comparer"><span class="pastille-ico">⫴</span><span><b>${pref.v2 ? 'Arrêter la comparaison' : 'Comparer des versions'}</b><small>Deux ou trois versions côte à côte</small></span></button>
+      <button class="ligne-menu" id="o-reglages"><span class="pastille-ico">Aa</span><span><b>Réglages de lecture</b><small>Taille, thème, mise en page, copie</small></span></button>
+      <button class="ligne-menu" id="o-chercher"><span class="pastille-ico">⌕</span><span><b>Chercher</b><small>Un passage, un mot, un numéro Strong</small></span></button>
+    </div>`);
+  $('#o-x', f).onclick = fermerFeuille;
+  $('#o-comparer', f).onclick = () => { fermerFeuille(); $('#b-comparer').click(); };
+  $('#o-reglages', f).onclick = () => { fermerFeuille(); reglages(); };
+  $('#o-chercher', f).onclick = () => { fermerFeuille(); feuilleRecherche(); };
+}
+
+// Barres qui s'effacent pendant la lecture, et reviennent dès qu'on remonte
+let dernierY = 0;
+addEventListener('scroll', () => {
+  const y = scrollY, d = y - dernierY;
+  if (Math.abs(d) < 6) return;
+  const cacher = document.body.classList.contains('lecture') && d > 0 && y > 140 && matchMedia('(max-width: 760px)').matches && $('#feuille').hidden;
+  document.body.classList.toggle('barres-cachees', cacher);
+  dernierY = y;
+}, { passive: true });
+
+// Glisser à gauche ou à droite pour changer de chapitre
+let toucheDepart = null;
+document.addEventListener('touchstart', (e) => { if (!e.target.closest('#texte-zone') || e.touches.length > 1) { toucheDepart = null; return; } const t = e.touches[0]; toucheDepart = { x: t.clientX, y: t.clientY, t: Date.now() }; }, { passive: true });
+document.addEventListener('touchend', (e) => {
+  if (!toucheDepart || !LEC || !$('.lecteur')) return;
+  const t = e.changedTouches[0]; const dx = t.clientX - toucheDepart.x, dy = t.clientY - toucheDepart.y, dt = Date.now() - toucheDepart.t; toucheDepart = null;
+  if (dt > 600 || Math.abs(dx) < 80 || Math.abs(dy) > Math.abs(dx) * 0.5 || window.getSelection()?.toString()) return;
+  const v = chapVoisin(dx < 0 ? 1 : -1); if (v) aller(v.h);
+}, { passive: true });
+
+function carteInstaller() {
+  if (estInstallee() || localStorage.getItem('umb-install-vu') === '2') return;
+  const b = document.createElement('button'); b.className = 'carte-installer'; b.id = 'a-installer';
+  b.innerHTML = '<img src="img/icone-192.png" alt="" width="44" height="44"><span><b>Installer l’application</b><small>Un mot de la Bible sur votre écran d’accueil</small></span><i>Installer</i>';
+  b.onclick = installer;
+  $('.heros')?.after(b);
+}
