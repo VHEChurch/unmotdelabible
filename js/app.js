@@ -18,6 +18,8 @@ const ICO = {
   d: '<svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="m7.5 4 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   x: '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m3.5 3.5 9 9m0-9-9 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
   aa: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18 8 6l5 12M4.8 14h6.4M15 18l3.2-8 3.2 8m-5.4-2.6h4.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  play: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M8 5.5v13l11-6.5z" fill="currentColor"/><path class="i-pause" d="M7 5h3.6v14H7zM13.4 5H17v14h-3.6z" fill="currentColor"/></svg>',
+  casque: '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><rect x="3" y="14" width="5" height="7" rx="2" fill="currentColor"/><rect x="16" y="14" width="5" height="7" rx="2" fill="currentColor"/></svg>',
   jouer: '<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>',
 };
 
@@ -289,6 +291,7 @@ function barreLecteur() {
     <button class="choix" id="b-version" aria-haspopup="dialog" title="${esc(ver.nom)}">${esc(ver.court)} <small>${esc(ver.nom.replace(/ · .*/, ''))}</small> ${ICO.bas}</button>
     <button class="bascule" id="b-comparer" aria-pressed="${!!pref.v2}" title="Comparer des versions"><span aria-hidden="true">⫴</span><span class="txt">Comparer</span></button>
     <button class="bascule" id="b-strong" aria-pressed="${pref.strong}" title="Afficher le grec et l’hébreu (Strong)"><span class="g">α</span><span class="txt">Strong</span></button>
+    <button class="bascule" id="b-ecouter" title="Écouter ce chapitre"${AUDIOS && LEC && audiosPour(LEC.code, LEC.c).length ? '' : ' hidden'}>${ICO.casque}<span class="txt">Écouter</span></button>
     <span class="espace"></span>
     <form class="barre-recherche" id="f-barre" role="search">${ICO.loupe}<input name="q" placeholder="Passage, mot, G26…" aria-label="Chercher" autocomplete="off"></form>
     <button class="ico-btn" id="b-reglages" aria-label="Réglages de lecture">${ICO.aa}</button>
@@ -300,6 +303,7 @@ function brancherBarre() {
   $('#b-comparer').addEventListener('click', () => { if (pref.v2) { pref.v2 = null; pref.v3 = null; sauver(); rendreChapitre(); majBarre(); } else choisirVersion('v2'); });
   $('#b-strong').addEventListener('click', () => { pref.strong = !pref.strong; sauver(); majBarre(); rendreChapitre(); if (pref.strong) toast(versionStrong() === 'org' || LEC.v === 'org' ? 'Touchez un mot hébreu ou grec pour ouvrir sa fiche' : 'Touchez un mot souligné pour ouvrir le grec ou l’hébreu'); });
   $('#b-reglages').addEventListener('click', reglages);
+  $('#b-ecouter').addEventListener('click', () => ecouter(LEC.code, LEC.c, { depuis: LEC.sel.size ? Math.min(...LEC.sel) : null }));
   $('#f-barre').addEventListener('submit', (e) => { e.preventDefault(); chercherGlobal(e.target.q.value); e.target.q.blur(); });
 }
 function majBarre() {
@@ -373,6 +377,7 @@ async function rendreChapitre() {
   zone.onclick = clicTexte;
   for (const k of LEC.sel) $$(`[data-v="${k}"]`, zone).forEach((e) => e.classList.add('sel'));
   majSelection();
+  majEcouter();
 }
 function chapVoisin(d) {
   const { v, code, c } = LEC; const liv = PAR_V[v].livres; const codes = LIVRES.map((l) => l.code).filter((k) => liv[k]);
@@ -441,6 +446,138 @@ function htmlExternes(code, c, vs) {
   if (!livreDe(code) || livreDe(code).groupe === 'dc') return '';
   const lien = lienExterne(code, c, vs);
   return `<div class="externes"><span>Lire aussi ${vs?.length ? 'ce passage' : 'ce chapitre'} dans</span>${EXTERNES.map(([s, id, nom]) => `<a href="${lien(s, id)}" target="_blank" rel="noopener" title="${esc(nom)}, sur bible.com">${esc(nom)}<i>↗</i></a>`).join('')}</div>`;
+}
+// ======================================================================
+// ÉCOUTER · audio lu en direct depuis YouVersion Platform (rien n'est gardé)
+// ======================================================================
+const YV = 'https://api.youversion.com/v1';
+const NOMS_AUDIO = { JAbQonZBdVAD0Br7nmxKYw: 'Nouveau Testament lu · APOGÉE', FcEWRmtdChx8QCHEzR5zuw: 'Lecture EPUdF Aix' };
+const BIBLE_AUDIO = { 93: 'Louis Segond 1910', 21: 'Bible du Semeur' };
+let AUDIOS = null;
+const ECO = { rec: null, code: null, c: null, timings: [], suite: false, vu: 0, el: null };
+async function yv(chemin) {
+  const r = await fetch(YV + chemin, { headers: { 'X-YVP-App-Key': CONFIG.youversion } });
+  if (!r.ok) throw new Error('YouVersion ' + r.status);
+  return r.json();
+}
+async function audiosFR() {
+  if (AUDIOS) return AUDIOS;
+  if (!CONFIG.youversion) return (AUDIOS = []);
+  try {
+    const j = await yv('/audio-bibles?language_ranges[]=fr&page_size=99');
+    AUDIOS = (await Promise.all((j.data ?? []).map(async (a) => {
+      const idx = await yv(`/audio-bibles/${encodeURIComponent(a.id)}/index`).catch(() => null);
+      const livres = {};
+      for (const b of idx?.books ?? []) livres[b.id] = new Set((b.chapters ?? []).map((ch) => +ch.id));
+      return { ...a, livres, nb: Object.keys(livres).length };
+    }))).filter((a) => a.nb).sort((a, b) => b.nb - a.nb);
+  } catch { AUDIOS = []; }
+  return AUDIOS;
+}
+const nomAudio = (a) => `${BIBLE_AUDIO[a.bible_ids?.[0]] ?? 'Bible'} · ${NOMS_AUDIO[a.stable_id] ?? a.title}`;
+const audiosPour = (code, c) => (AUDIOS ?? []).filter((a) => a.livres[code]?.has(c));
+async function majEcouter() {
+  const b = $('#b-ecouter'); if (!b || !LEC) return;
+  const { code, c } = LEC;
+  const recs = (await audiosFR(), audiosPour(code, c));
+  if (LEC.code !== code || LEC.c !== c) return;
+  b.hidden = !recs.length;
+  if (ECO.suite && recs.length && ECO.code === code && ECO.c === c) { ECO.suite = false; ecouter(code, c, { depuis: null }); }
+  surlignerLu();
+}
+function lecteurAudio() {
+  if (ECO.el) return ECO.el;
+  const d = document.createElement('div'); d.className = 'ecoute'; d.id = 'ecoute'; d.hidden = true;
+  d.innerHTML = `<audio preload="none"></audio>
+    <button class="eco-jouer" aria-label="Lecture">${ICO.play ?? '▶'}</button>
+    <div class="eco-info"><a class="eco-ref" href="#"></a><small class="eco-nom"></small></div>
+    <div class="eco-piste"><input type="range" class="eco-barre" min="0" max="1000" value="0" aria-label="Position"><span class="eco-temps">0:00</span></div>
+    <select class="eco-choix" aria-label="Enregistrement" hidden></select>
+    <button class="eco-x" aria-label="Fermer le lecteur">${ICO.x}</button>
+    <p class="eco-credit"></p>`;
+  document.body.append(d);
+  const au = $('audio', d);
+  $('.eco-jouer', d).onclick = () => (au.paused ? au.play() : au.pause());
+  $('.eco-x', d).onclick = fermerEcoute;
+  $('.eco-barre', d).oninput = (e) => { if (au.duration) au.currentTime = (e.target.value / 1000) * au.duration; };
+  $('.eco-choix', d).onchange = (e) => { ECO.rec = (AUDIOS ?? []).find((a) => a.stable_id === e.target.value) ?? ECO.rec; ecouter(ECO.code, ECO.c, { depuis: versetLu() }); };
+  au.addEventListener('play', () => { d.classList.add('joue'); $('.eco-jouer', d).setAttribute('aria-label', 'Pause'); });
+  au.addEventListener('pause', () => { d.classList.remove('joue'); $('.eco-jouer', d).setAttribute('aria-label', 'Lecture'); });
+  au.addEventListener('timeupdate', () => {
+    if (au.duration) $('.eco-barre', d).value = Math.round((au.currentTime / au.duration) * 1000);
+    $('.eco-temps', d).textContent = `${duree(au.currentTime)} / ${duree(au.duration || 0)}`;
+    const k = versetLu(); if (k !== ECO.vu) { ECO.vu = k; surlignerLu(true); majRefEcoute(); }
+  });
+  au.addEventListener('ended', () => {
+    const n = chapAudioSuivant(); if (!n) { surlignerLu(); return; }
+    ECO.suite = true; ECO.code = n.code; ECO.c = n.c;
+    const v = PAR_V[LEC?.v]?.livres[n.code] ? LEC.v : 'lsg';
+    if ($('.lecteur')) aller(`#/bible/${v}/${n.code}/${n.c}`); else { ECO.suite = false; ecouter(n.code, n.c, { depuis: null }); }
+  });
+  return (ECO.el = d);
+}
+const duree = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+function versetLu() {
+  const au = ECO.el && $('audio', ECO.el); if (!au || !ECO.timings.length) return 0;
+  const ms = au.currentTime * 1000; let k = 0;
+  for (const t of ECO.timings) { if (t.start_ms <= ms) k = +t.passage_id.split('.').pop(); else break; }
+  return k;
+}
+function majRefEcoute() {
+  const d = ECO.el; if (!d || !ECO.code) return;
+  const l = livreDe(ECO.code);
+  const a = $('.eco-ref', d); a.textContent = `${l?.nom ?? ECO.code} ${ECO.c}${ECO.vu ? ' · v. ' + ECO.vu : ''}`;
+  a.href = `#/bible/${PAR_V[LEC?.v]?.livres[ECO.code] ? LEC.v : 'lsg'}/${ECO.code}/${ECO.c}`;
+  if ('mediaSession' in navigator) navigator.mediaSession.metadata = new MediaMetadata({ title: a.textContent, artist: nomAudio(ECO.rec), album: 'Un mot de la Bible' });
+}
+function surlignerLu(defiler) {
+  $$('.v.lu').forEach((x) => x.classList.remove('lu'));
+  if (!ECO.el || ECO.el.hidden || !LEC || LEC.code !== ECO.code || LEC.c !== ECO.c || !ECO.vu) return;
+  const els = $$(`#c1 .v[data-v="${ECO.vu}"]`); els.forEach((x) => x.classList.add('lu'));
+  if (defiler && els[0] && !$('audio', ECO.el).paused) {
+    const r = els[0].getBoundingClientRect();
+    if (r.top < 140 || r.bottom > innerHeight - 150) els[0].scrollIntoView({ block: 'center', behavior: 'smooth' });
+  }
+}
+function chapAudioSuivant() {
+  const rec = ECO.rec; if (!rec) return null;
+  const codes = LIVRES.map((l) => l.code).filter((k) => rec.livres[k]);
+  if (rec.livres[ECO.code]?.has(ECO.c + 1)) return { code: ECO.code, c: ECO.c + 1 };
+  const i = codes.indexOf(ECO.code); const n = codes[i + 1];
+  return n ? { code: n, c: Math.min(...rec.livres[n]) } : null;
+}
+async function ecouter(code, c, { depuis } = {}) {
+  await audiosFR();
+  const recs = audiosPour(code, c);
+  if (!recs.length) { toast('Pas d’audio pour ce chapitre'); return; }
+  const rec = recs.find((a) => a.stable_id === ECO.rec?.stable_id) ?? recs[0];
+  const d = lecteurAudio(); const au = $('audio', d);
+  Object.assign(ECO, { rec, code, c, timings: [], vu: 0 });
+  const choix = $('.eco-choix', d);
+  choix.innerHTML = recs.map((a) => `<option value="${a.stable_id}"${a === rec ? ' selected' : ''}>${esc(nomAudio(a))}</option>`).join('');
+  choix.hidden = recs.length < 2;
+  $('.eco-nom', d).textContent = nomAudio(rec);
+  $('.eco-credit', d).innerHTML = `${esc(rec.copyright ?? '')} · <a href="https://www.youversion.com/" target="_blank" rel="noopener">YouVersion</a>`.replace(/\n/g, ' · ');
+  d.hidden = false; document.body.classList.add('a-ecoute');
+  majRefEcoute();
+  try {
+    const ch = await yv(`/audio-bibles/${encodeURIComponent(rec.id)}/books/${code}/chapters/${c}`);
+    if (ECO.code !== code || ECO.c !== c) return;
+    const src = ch.playback_sources?.find((s) => s.format === 'mp3') ?? ch.playback_sources?.[0];
+    ECO.timings = ch.timings ?? [];
+    au.src = src.url;
+    const t = depuis && ECO.timings.find((x) => +x.passage_id.split('.').pop() === depuis);
+    if (t) au.addEventListener('loadedmetadata', () => { au.currentTime = t.start_ms / 1000; }, { once: true });
+    await au.play();
+  } catch (e) {
+    if (e?.name === 'NotAllowedError') return; // le navigateur attend un geste : le bouton lecture reste là
+    toast('L’audio ne répond pas pour le moment');
+  }
+}
+function fermerEcoute() {
+  if (!ECO.el) return;
+  const au = $('audio', ECO.el); au.pause(); au.removeAttribute('src'); au.load();
+  ECO.el.hidden = true; ECO.vu = 0; ECO.suite = false; document.body.classList.remove('a-ecoute'); surlignerLu();
 }
 async function toutesVersions(vs) {
   const liste = VERSIONS.filter((v) => v.livres[LEC.code]);
