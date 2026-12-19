@@ -622,3 +622,8 @@ body.a-ecoute .page-texte { padding-bottom: 120px; }
   .eco-credit { order: 7; }
   body.a-ecoute .selection { bottom: calc(max(10px, env(safe-area-inset-bottom)) + 150px); }
 }
+
+.mention-directe { display: block; margin-top: 6px; font-family: var(--sans, sans-serif); font-size: .7rem; line-height: 1.4; color: var(--l-texte-3); }
+.mention-directe a { color: inherit; }
+.eco-credit { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; }
+.eco-credit.ouvert { display: block; max-height: 30vh; overflow-y: auto; }

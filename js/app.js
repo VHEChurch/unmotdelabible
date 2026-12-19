@@ -35,6 +35,7 @@ const publie = (m) => m.video && m.sortie <= AUJ;
 
 async function init() {
   [VERSIONS, LIVRES, MOTS, CONFIG] = await Promise.all([charger('data/bibles/versions.json'), charger('data/bibles/livres.json'), charger('data/mots.json'), charger('config.json').catch(() => ({}))]);
+  if (CONFIG.youversion) { const bds = await versionSemeur().catch(() => null); if (bds) VERSIONS = [...VERSIONS, bds]; }
   PAR_V = Object.fromEntries(VERSIONS.map((v) => [v.id, v]));
   PAR_L = Object.fromEntries(LIVRES.map((l) => [l.code, l]));
   for (const m of MOTS) for (const n of m.strong) (MOTS_PAR_NUM[n] ??= []).push(m);
@@ -95,7 +96,70 @@ function htmlTexte(x, { strong = false, numeros = false } = {}) {
   if (typeof x === 'object' && x?.n?.length) s += x.n.map((n, i) => `<button class="note-btn" data-note="${esc(n)}" aria-label="Note">${'abcdefghij'[i] ?? '*'}</button>`).join('');
   return s;
 }
-const livreJSON = (v, code) => charger(`data/bibles/${v}/${code}.json`);
+const livreJSON = (v, code, c) => (PAR_V[v]?.direct ? chapitreDirect(v, code, c) : charger(`data/bibles/${v}/${code}.json`));
+
+// ---------- Versions lues en direct (YouVersion Platform) ----------
+// Le texte n'est jamais enregistré : il est demandé chapitre par chapitre, gardé en mémoire le temps de la visite.
+async function versionSemeur() {
+  const [meta, idx] = await Promise.all([yv('/bibles/21'), yv('/bibles/21/index')]);
+  const livres = {}; let versets = 0;
+  for (const b of idx.books ?? []) { if (!PAR_L[b.id] && !LIVRES.some((l) => l.code === b.id)) continue; livres[b.id] = (b.chapters ?? []).map((ch) => (ch.verses ?? []).length); versets += livres[b.id].reduce((a, n) => a + n, 0); }
+  if (!Object.keys(livres).length) return null;
+  return { id: 'bds', yvId: 21, direct: true, nom: 'Bible du Semeur', court: 'BDS', annee: 2015, famille: 'Moderne',
+    desc: 'Une traduction moderne et fidèle, en français courant soigné, avec ses notes. Lue en direct avec l’autorisation de Biblica.',
+    licence: 'Utilisée avec la permission de Biblica', credit: (meta.copyright || meta.promotional_content || '').replace(/\s*\n\s*/g, ' '),
+    livres, versets };
+}
+const YV_ID = { lsg: 93, bds: 21 };
+const CHAP_DIRECT = new Map();
+function chapitreDirect(v, code, c) {
+  const cle = `${v}/${code}/${c}`;
+  if (!CHAP_DIRECT.has(cle)) CHAP_DIRECT.set(cle, yv(`/bibles/${PAR_V[v].yvId}/passages/${code}.${c}?format=html&include_headings=true&include_notes=true`)
+    .then((p) => { const arr = []; arr[c - 1] = versetsDepuisHTML(p.content ?? ''); return arr; })
+    .catch((e) => { CHAP_DIRECT.delete(cle); throw e; }));
+  return CHAP_DIRECT.get(cle);
+}
+const BLOCS_PARA = /^(p|m|pi\d?|mi|nb|pc|d|q1|qa|li1|po|pmo|cls)$/;
+function versetsDepuisHTML(html) {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const vs = []; let k = 0, titre = null, debutBloc = false, blocPrec = '';
+  const cur = () => (vs[k - 1] ??= { t: '', n: [] });
+  const ajouter = (t) => { if (!k) return; const x = cur(); x.t += t.replace(/╵/g, ' '); };
+  const marche = (n, jesus) => {
+    if (n.nodeType === 3) { ajouter(n.nodeValue); return; }
+    if (n.nodeType !== 1) return;
+    const cl = n.classList;
+    if (cl.contains('yv-vlbl')) return;
+    if (cl.contains('yv-v')) {
+      k = parseInt(n.getAttribute('v'), 10) || k + 1; const x = cur();
+      if (titre) { x.h = titre; titre = null; }
+      if (debutBloc) { x.p = 1; debutBloc = false; }
+      if (jesus) x.t += '⟨';
+      return;
+    }
+    if (cl.contains('yv-n')) { if (!k) return; const c = n.cloneNode(true); c.querySelectorAll('.fr').forEach((e) => e.remove()); const t = c.textContent.replace(/\s+/g, ' ').trim(); if (t) cur().n.push(t); return; }
+    if (cl.contains('yv-h') || /^(s\d?|ms\d?|mr|r|sp)$/.test(n.className)) { titre = n.textContent.replace(/\s+/g, ' ').trim() || titre; return; }
+    const bloc = n.tagName === 'DIV' && n.className;
+    if (bloc) {
+      const para = BLOCS_PARA.test(n.className) && !(n.className.startsWith('q') && blocPrec.startsWith('q'));
+      if (para) debutBloc = true; ajouter(' ');
+      blocPrec = n.className;
+    }
+    const wj = cl.contains('wj');
+    if (wj && !jesus) ajouter('⟨');
+    for (const e of n.childNodes) marche(e, jesus || wj);
+    if (wj && !jesus) ajouter('⟩');
+    if (bloc) debutBloc = false;
+  };
+  marche(doc.body, false);
+  return Array.from({ length: vs.length }, (_, i) => {
+    const x = vs[i]; if (!x) return '';
+    const t = x.t.replace(/⟨\s*⟩/g, '').replace(/⟩(\s*)⟨/g, (m, e) => (e ? ' ' : '')).replace(/\s+/g, ' ').replace(/\s+([,.;:!?»)])/g, (m, p) => (/[;:!?»]/.test(p) ? '\u202f' + p : p)).trim();
+    if (!x.h && !x.p && !x.n.length) return t;
+    const o = { t }; if (x.h) o.h = x.h; if (x.p) o.p = 1; if (x.n.length) o.n = x.n; return o;
+  });
+}
+const mentionDirecte = (v) => (PAR_V[v]?.direct ? ` · <a href="https://www.biblica.com/" target="_blank" rel="noopener">Biblica</a> · lu via <a href="https://www.youversion.com/" target="_blank" rel="noopener">YouVersion</a>` : '');
 
 // ---------- Outils d'interface ----------
 let toastT;
@@ -325,7 +389,7 @@ async function rendreChapitre() {
   const zone = $('#texte-zone'); if (!zone) return;
   document.documentElement.style.setProperty('--l-taille', pref.taille + 'rem');
   const autres = versionsAutres(); const v2 = autres[0] ?? null;
-  const [A, ...Bs] = await Promise.all([livreJSON(v, code), ...autres.map((x) => (PAR_V[x].livres[code] ? livreJSON(x, code) : null))]);
+  const [A, ...Bs] = await Promise.all([livreJSON(v, code, c), ...autres.map((x) => (PAR_V[x].livres[code] ? livreJSON(x, code, c) : null))]);
   if ((v === 'org' || autres.includes('org')) && !Object.keys(GLOSES).length) GLOSES = await charger('data/strong/gloses.json').catch(() => ({}));
   if (LEC.v !== v || LEC.code !== code || LEC.c !== c) return;
   const ch = A[c - 1] ?? []; const chs = Bs.map((B) => (B ? B[c - 1] ?? [] : null));
@@ -368,7 +432,7 @@ async function rendreChapitre() {
     ${ch.length ? corps : '<p class="vide-livre">Ce chapitre n’existe pas dans cette version.</p>'}
     ${htmlExternes(code, c)}
     <nav class="pied-chap">${prec ? `<a href="${prec.h}">← ${esc(prec.t)}</a>` : '<span></span>'}${suiv ? `<a href="${suiv.h}">${esc(suiv.t)} →</a>` : '<span></span>'}</nav>
-    <p class="credit">${esc(ver.nom)} · ${esc(ver.licence)} · ${esc(ver.credit)}${autres.map((x) => `<br>${esc(PAR_V[x].nom)} · ${esc(PAR_V[x].licence)}`).join('')}</p>
+    <p class="credit">${esc(ver.nom)} · ${esc(ver.licence)} · ${esc(ver.credit)}${mentionDirecte(v)}${autres.map((x) => `<br>${esc(PAR_V[x].nom)} · ${esc(PAR_V[x].licence)}${PAR_V[x].direct ? ' · ' + esc(PAR_V[x].credit) + mentionDirecte(x) : ''}`).join('')}</p>
   </article>
   ${prec ? `<a class="nav-chap prec" href="${prec.h}" aria-label="Chapitre précédent">${ICO.g}</a>` : ''}${suiv ? `<a class="nav-chap suiv" href="${suiv.h}" aria-label="Chapitre suivant">${ICO.d}</a>` : ''}`;
   $$('[data-chg]', zone).forEach((b) => b.addEventListener('click', () => choisirVersion(b.dataset.chg)));
@@ -428,7 +492,7 @@ function majSelection() {
   $('#s-x').onclick = () => { LEC.sel.clear(); $$('.v.sel').forEach((x) => x.classList.remove('sel')); majSelection(); };
 }
 async function texteCopie(v, vs, { avecRef = true } = {}) {
-  const livre = await livreJSON(v, LEC.code); const ch = livre[LEC.c - 1] ?? [];
+  const livre = await livreJSON(v, LEC.code, LEC.c); const ch = livre[LEC.c - 1] ?? [];
   const parts = vs.map((k) => ({ k, t: plat(ch[k - 1]) })).filter((x) => x.t);
   const multi = parts.length > 1;
   let corps = parts.map((p) => (multi && pref.copieNum ? `${p.k} ` : '') + p.t).join(' ');
@@ -445,13 +509,14 @@ const lienExterne = (code, c, vs) => (sigle, id) => `https://www.bible.com/fr/bi
 function htmlExternes(code, c, vs) {
   if (!livreDe(code) || livreDe(code).groupe === 'dc') return '';
   const lien = lienExterne(code, c, vs);
-  return `<div class="externes"><span>Lire aussi ${vs?.length ? 'ce passage' : 'ce chapitre'} dans</span>${EXTERNES.map(([s, id, nom]) => `<a href="${lien(s, id)}" target="_blank" rel="noopener" title="${esc(nom)}, sur bible.com">${esc(nom)}<i>↗</i></a>`).join('')}</div>`;
+  const ext = EXTERNES.filter(([s]) => !(s === 'BDS' && PAR_V.bds));
+  return `<div class="externes"><span>Lire aussi ${vs?.length ? 'ce passage' : 'ce chapitre'} dans</span>${ext.map(([s, id, nom]) => `<a href="${lien(s, id)}" target="_blank" rel="noopener" title="${esc(nom)}, sur bible.com">${esc(nom)}<i>↗</i></a>`).join('')}</div>`;
 }
 // ======================================================================
 // ÉCOUTER · audio lu en direct depuis YouVersion Platform (rien n'est gardé)
 // ======================================================================
 const YV = 'https://api.youversion.com/v1';
-const NOMS_AUDIO = { JAbQonZBdVAD0Br7nmxKYw: 'Nouveau Testament lu · APOGÉE', FcEWRmtdChx8QCHEzR5zuw: 'Lecture EPUdF Aix' };
+const NOMS_AUDIO = { JAbQonZBdVAD0Br7nmxKYw: 'Nouveau Testament lu · APOGÉE', FcEWRmtdChx8QCHEzR5zuw: 'Lecture EPUdF Aix', 'VhCRfPNdqZgYKcwqYZ-Otg': 'Édition audio Biblica' };
 const BIBLE_AUDIO = { 93: 'Louis Segond 1910', 21: 'Bible du Semeur' };
 let AUDIOS = null;
 const ECO = { rec: null, code: null, c: null, timings: [], suite: false, vu: 0, el: null };
@@ -499,8 +564,9 @@ function lecteurAudio() {
   const au = $('audio', d);
   $('.eco-jouer', d).onclick = () => (au.paused ? au.play() : au.pause());
   $('.eco-x', d).onclick = fermerEcoute;
+  $('.eco-credit', d).onclick = (e) => { if (!e.target.closest('a')) e.currentTarget.classList.toggle('ouvert'); };
   $('.eco-barre', d).oninput = (e) => { if (au.duration) au.currentTime = (e.target.value / 1000) * au.duration; };
-  $('.eco-choix', d).onchange = (e) => { ECO.rec = (AUDIOS ?? []).find((a) => a.stable_id === e.target.value) ?? ECO.rec; ecouter(ECO.code, ECO.c, { depuis: versetLu() }); };
+  $('.eco-choix', d).onchange = (e) => { ECO.rec = (AUDIOS ?? []).find((a) => a.stable_id === e.target.value) ?? ECO.rec; ECO.manuel = true; ecouter(ECO.code, ECO.c, { depuis: versetLu() }); };
   au.addEventListener('play', () => { d.classList.add('joue'); $('.eco-jouer', d).setAttribute('aria-label', 'Pause'); });
   au.addEventListener('pause', () => { d.classList.remove('joue'); $('.eco-jouer', d).setAttribute('aria-label', 'Lecture'); });
   au.addEventListener('timeupdate', () => {
@@ -550,14 +616,14 @@ async function ecouter(code, c, { depuis } = {}) {
   await audiosFR();
   const recs = audiosPour(code, c);
   if (!recs.length) { toast('Pas d’audio pour ce chapitre'); return; }
-  const rec = recs.find((a) => a.stable_id === ECO.rec?.stable_id) ?? recs[0];
+  const rec = (ECO.manuel && recs.find((a) => a.stable_id === ECO.rec?.stable_id)) || recs.find((a) => a.bible_ids?.includes(YV_ID[LEC?.v])) || recs.find((a) => a.stable_id === ECO.rec?.stable_id) || recs[0];
   const d = lecteurAudio(); const au = $('audio', d);
   Object.assign(ECO, { rec, code, c, timings: [], vu: 0 });
   const choix = $('.eco-choix', d);
   choix.innerHTML = recs.map((a) => `<option value="${a.stable_id}"${a === rec ? ' selected' : ''}>${esc(nomAudio(a))}</option>`).join('');
   choix.hidden = recs.length < 2;
   $('.eco-nom', d).textContent = nomAudio(rec);
-  $('.eco-credit', d).innerHTML = `${esc(rec.copyright ?? '')} · <a href="https://www.youversion.com/" target="_blank" rel="noopener">YouVersion</a>`.replace(/\n/g, ' · ');
+  $('.eco-credit', d).innerHTML = `${esc((rec.copyright ?? '').replace(/\s*\n\s*/g, ' · '))}${rec.bible_ids?.includes(21) ? ' · <a href="https://www.biblica.com/" target="_blank" rel="noopener">Biblica</a>' : ''} · <a href="https://www.youversion.com/" target="_blank" rel="noopener">YouVersion</a>`;
   d.hidden = false; document.body.classList.add('a-ecoute');
   majRefEcoute();
   try {
@@ -584,12 +650,12 @@ async function toutesVersions(vs) {
   const f = ouvrirFeuille(`<div class="feuille-tete"><h2>${esc(refTxt(LEC.code, LEC.c, vs))} · toutes les versions</h2><button class="btn btn-petit btn-braise" id="t-tout" style="height:38px">Tout copier</button><button class="ico-btn" id="t-x" aria-label="Fermer">${ICO.x}</button></div><div class="feuille-corps toutes" id="t-corps"><div class="chargement" style="padding:40px 0"></div></div>`, { large: true });
   $('#t-x', f).onclick = fermerFeuille;
   const textes = await Promise.all(liste.map(async (v) => {
-    const l = await livreJSON(v.id, LEC.code); const ch = l[LEC.c - 1] ?? [];
+    const l = await livreJSON(v.id, LEC.code, LEC.c).catch(() => []); const ch = l[LEC.c - 1] ?? [];
     const t = vs.map((k) => ({ k, t: plat(ch[k - 1]) })).filter((x) => x.t);
     return { v, t };
   }));
   $('#t-corps', f).innerHTML = htmlExternes(LEC.code, LEC.c, vs) + textes.map(({ v, t }) => `<div class="ligne-v"><div class="nomv">${esc(v.court)}<small>${esc(v.nom)}</small></div>
-    <div class="txt">${t.length ? t.map((x) => (t.length > 1 ? `<sup class="vn">${x.k}</sup>` : '') + esc(x.t)).join(' ') : '<span class="absent">Absent de cette version</span>'}</div>
+    <div class="txt">${t.length ? t.map((x) => (t.length > 1 ? `<sup class="vn">${x.k}</sup>` : '') + esc(x.t)).join(' ') : '<span class="absent">Absent de cette version</span>'}${v.direct && t.length ? `<small class="mention-directe">${esc(v.credit)}${mentionDirecte(v.id)}</small>` : ''}</div>
     ${t.length ? `<button class="ico-btn" data-c="${v.id}" aria-label="Copier la ${esc(v.nom)}" title="Copier">⧉</button>` : '<span></span>'}</div>`).join('');
   $$('[data-c]', f).forEach((b) => (b.onclick = async () => copier(await texteCopie(b.dataset.c, vs), `${PAR_V[b.dataset.c].court} copiée`)));
   $('#t-tout', f).onclick = async () => {
@@ -671,7 +737,7 @@ function reglages() {
 const VARI = { a: '[aàâäáãå]', e: '[eéèêë]', i: '[iîïíì]', o: '[oôöóò]', u: '[uùûüú]', c: '[cç]', y: '[yÿ]', n: '[nñ]', "'": "['’]" };
 const motifMot = (w) => [...norm(w)].map((ch) => VARI[ch] ?? ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('');
 async function recherche(rest) {
-  const [v0, ...q0] = rest; const v0b = PAR_V[v0] ? v0 : pref.v; const v = v0b === 'org' ? 'lsg' : v0b; const q = decodeURIComponent(q0.join('/'));
+  const [v0, ...q0] = rest; const v0b = PAR_V[v0] ? v0 : pref.v; const v = v0b === 'org' || PAR_V[v0b]?.direct ? 'lsg' : v0b; const q = decodeURIComponent(q0.join('/'));
   app.innerHTML = `<div class="lecteur"><div class="resultats" id="res"><div class="chargement">Recherche dans la ${esc(PAR_V[v].nom)}…</div></div></div>`;
   const txt = await charger(`data/bibles/${v}/recherche.txt`);
   const phrase = q.match(/^"(.+)"$/);
@@ -688,7 +754,7 @@ async function recherche(rest) {
     const f = trouves.filter(([r]) => filtre === 'tout' || livreDe(r.split(' ')[0]).groupe === filtre);
     res.innerHTML = `<h2>« ${esc(q)} »</h2><p class="meta">${f.length.toLocaleString('fr-FR')} verset${f.length > 1 ? 's' : ''} dans la ${esc(PAR_V[v].nom)}${f.length > 300 ? ' · 300 premiers affichés' : ''}</p>
       <div class="filtres">${[['tout', 'Toute la Bible'], ['at', 'Ancien Testament'], ['nt', 'Nouveau Testament'], ['dc', 'Deutérocanoniques']].map(([k, t]) => `<button data-f="${k}" aria-pressed="${filtre === k}">${t}</button>`).join('')}
-      <select id="r-v" aria-label="Version" style="margin-left:auto;border-radius:999px;padding:6px 12px;border:1px solid var(--l-filet);background:var(--l-fond-2);color:var(--l-texte);font:600 .82rem var(--sans)">${VERSIONS.map((x) => `<option value="${x.id}" ${x.id === v ? 'selected' : ''}>${esc(x.nom)}</option>`).join('')}</select></div>
+      <select id="r-v" aria-label="Version" style="margin-left:auto;border-radius:999px;padding:6px 12px;border:1px solid var(--l-filet);background:var(--l-fond-2);color:var(--l-texte);font:600 .82rem var(--sans)">${VERSIONS.filter((x) => !x.direct).map((x) => `<option value="${x.id}" ${x.id === v ? 'selected' : ''}>${esc(x.nom)}</option>`).join('')}</select></div>
       ${f.slice(0, 300).map(([r, t]) => { const [code, cv] = r.split(' '); const [c, vv] = cv.split(':'); return `<a class="res" href="#/bible/${v}/${code}/${c}/${vv}"><b>${esc(livreDe(code).nom)} ${c}.${vv}</b><p>${esc(t).replace(surl, '<mark>$1</mark>')}</p></a>`; }).join('')}
       ${f.length ? '' : '<p>Aucun verset ne contient tous ces mots. Essayez un autre mot ou une autre version.</p>'}`;
     $$('[data-f]', res).forEach((b) => (b.onclick = () => { filtre = b.dataset.f; dessiner(); }));
@@ -751,7 +817,7 @@ async function htmlFiche(n, { focus, forme } = {}) {
     <p class="p-note" style="margin-top:26px">Strong ${n}. Texte original et grammaire : STEPBible.org (CC BY 4.0). Lexique : Un mot de la Bible, d’après le dictionnaire de James Strong (1890).</p>`;
 }
 const refCourte = (r) => { const [code, c, v] = r.split('.'); return `${livreDe(code)?.abr ?? code} ${c}.${v}`; };
-const versionLecture = (code) => (PAR_V[pref.v]?.livres[code] && pref.v !== 'org' ? pref.v : PAR_V.lsg.livres[code] ? 'lsg' : 'jnd');
+const versionLecture = (code) => (PAR_V[pref.v]?.livres[code] && pref.v !== 'org' && !PAR_V[pref.v].direct ? pref.v : PAR_V.lsg.livres[code] ? 'lsg' : 'jnd');
 async function remplirOcc(n, racine) {
   const liens = $$('#p-occ a', racine); if (!liens.length) return;
   for (const a of liens) {
@@ -961,14 +1027,14 @@ function pageSoutenir() {
 }
 function pageVersions() {
   app.innerHTML = `<div class="page">
-    <span class="surtitre">Les versions</span><h1 class="h2">${NB_FR()} Bibles françaises, <span class="or">libres et vérifiées.</span></h1>
-    <p class="chapo">Toutes les traductions de ce site peuvent être publiées librement. Les sources et les licences sont indiquées pour chacune.</p>
+    <span class="surtitre">Les versions</span><h1 class="h2">${NB_FR()} Bibles françaises, <span class="or">libres ou autorisées.</span></h1>
+    <p class="chapo">Les sources et les licences sont indiquées pour chaque traduction. La Bible du Semeur est lue en direct depuis YouVersion, avec l’autorisation de Biblica : elle se lit, se compare et se copie, mais n’entre pas dans la recherche.</p>
     <div class="tableau-versions">${VERSIONS.map((v) => `<a class="tv" href="#/bible/${v.id}/${v.livres[pref.livre] ? pref.livre : Object.keys(v.livres)[0]}/1"><span class="s">${esc(v.court)}</span>
-      <div><b>${esc(v.nom)}</b> ${v.strong ? '<span class="tag">Strong</span>' : ''}<p>${esc(v.desc)}</p><small>${esc(v.credit)}</small></div>
+      <div><b>${esc(v.nom)}</b> ${v.strong ? '<span class="tag">Strong</span>' : ''}${v.direct ? '<span class="tag">En direct</span>' : ''}<p>${esc(v.desc)}</p><small>${esc(v.credit)}</small></div>
       <div class="droite">${v.annee}<br>${Object.keys(v.livres).length} livres · ${v.versets.toLocaleString('fr-FR')} versets<br>${esc(v.licence)}</div></a>`).join('')}</div>
     <div class="sous-droits"><h3 style="margin:0">Et les versions modernes ?</h3>
       <p style="color:var(--clair-2);margin:10px 0 0">Les traductions récentes appartiennent à leurs éditeurs. Elles pourront rejoindre ce site avec leur accord :</p>
-      <ul><li>Segond 21</li><li>Nouvelle Édition de Genève (NEG 1979)</li><li>La Colombe</li><li>Nouvelle Bible Segond (NBS)</li><li>Bible du Semeur</li><li>Parole de Vie</li><li>Bible en français courant</li><li>Traduction œcuménique (TOB)</li><li>Bible de Jérusalem</li><li>Nouvelle Français courant</li></ul>
+      <ul><li>Segond 21</li><li>Nouvelle Édition de Genève (NEG 1979)</li><li>La Colombe</li><li>Nouvelle Bible Segond (NBS)</li>${PAR_V.bds ? '' : '<li>Bible du Semeur</li>'}<li>Parole de Vie</li><li>Bible en français courant</li><li>Traduction œcuménique (TOB)</li><li>Bible de Jérusalem</li><li>Nouvelle Français courant</li></ul>
     </div>
     <p style="color:var(--clair-3);font-size:.85rem;margin-top:28px">Numéros Strong de la Darby : module SWORD FreJND (CrossWire). Dictionnaire de Strong (1890) : Open Scriptures, CC BY-SA. Néo-Crampon Libre : © 2022 Fraternité de Tibériade, CC BY-SA 4.0.</p>
   </div>`;
