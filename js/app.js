@@ -190,13 +190,13 @@ function animer() {
 function route() {
   const h = decodeURIComponent(location.hash.replace(/^#\/?/, ''));
   const [page, ...rest] = h.split('/');
-  fermerFeuille(); fermerPanneau(); $('#selection').hidden = true;
+  arreterMeditation(); fermerFeuille(); fermerPanneau(); $('#selection').hidden = true;
   document.body.classList.toggle('lecture', page === 'bible' || page === 'recherche');
   $$('.tete-nav a, .tete-don').forEach((a) => a.classList.toggle('actif', a.dataset.nav === (page === 'recherche' ? 'bible' : page)));
-  const onglet = ['recherche'].includes(page) ? 'bible' : ['projet', 'versions', 'soutenir', 'lexique', 'strong'].includes(page) ? 'plus' : page;
+  const onglet = ['recherche'].includes(page) ? 'bible' : ['projet', 'versions', 'soutenir', 'lexique', 'strong', 'meditation'].includes(page) ? 'plus' : page;
   $$('#onglets [data-onglet]').forEach((a) => { const on = a.dataset.onglet === onglet; a.classList.toggle('actif', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   document.body.classList.remove('barres-cachees');
-  const vues = { plan: pagePlan, '': () => { accueil(); carteInstaller(); cartePlanAccueil(); }, bible: lecteur, recherche: recherche, strong: pageStrong, lexique: pageLexique, mots: pageMots, projet: pageProjet, soutenir: pageSoutenir, versions: pageVersions };
+  const vues = { plan: pagePlan, meditation: pageMeditation, '': () => { accueil(); carteInstaller(); cartePlanAccueil(); }, bible: lecteur, recherche: recherche, strong: pageStrong, lexique: pageLexique, mots: pageMots, projet: pageProjet, soutenir: pageSoutenir, versions: pageVersions };
   (vues[page] ?? accueil)(rest);
   if (page !== 'bible') window.scrollTo(0, 0);
 }
@@ -490,12 +490,13 @@ function majSelection() {
   const autres = versionsAutres();
   s.innerHTML = `<span class="ref">${esc(refTxt(LEC.code, LEC.c, vs))}</span>
     <button class="prim" id="s-copier">Copier</button>${autres.length ? `<button id="s-copier2">Copier les ${autres.length + 1}</button>` : ''}
-    <button id="s-toutes">Toutes les versions</button><button id="s-lien">Lien</button>
+    <button id="s-mediter">Méditer</button><button id="s-toutes">Toutes les versions</button><button id="s-lien">Lien</button>
     <button class="x" id="s-x" aria-label="Annuler la sélection">${ICO.x}</button>`;
   s.hidden = false;
   $('#s-copier').onclick = async () => copier(await texteCopie(LEC.v, vs), 'Versets copiés');
   $('#s-copier2') && ($('#s-copier2').onclick = async () => { const blocs = []; for (const x of [LEC.v, ...autres]) blocs.push(await texteCopie(x, vs)); copier(blocs.join('\n\n'), `${blocs.length} versions copiées`); });
   $('#s-toutes').onclick = () => toutesVersions(vs);
+  $('#s-mediter').onclick = () => { if (vs[vs.length - 1] - vs[0] > 11) return toast('Choisissez au plus 12 versets à méditer'); aller(lienMed(versionMed(LEC.v, LEC.code), LEC.code, LEC.c, [vs[0], vs[vs.length - 1]])); };
   $('#s-lien').onclick = () => copier(`${location.origin}${location.pathname}#/bible/${LEC.v}/${LEC.code}/${LEC.c}/${vs[0]}${vs.length > 1 ? '-' + vs[vs.length - 1] : ''}`, 'Lien copié');
   $('#s-x').onclick = () => { LEC.sel.clear(); $$('.v.sel').forEach((x) => x.classList.remove('sel')); majSelection(); };
 }
@@ -1091,6 +1092,7 @@ function menuPlus() {
   const f = ouvrirFeuille(`<div class="feuille-tete"><h2>Un mot de la Bible</h2><button class="ico-btn" id="m-x" aria-label="Fermer">${ICO.x}</button></div>
     <div class="feuille-corps menu-plus">
       ${estInstallee() ? '' : `<button class="ligne-menu mise-avant" id="m-installer"><img src="img/icone-192.png" alt="" width="44" height="44"><span><b>Installer l’application</b><small>Sur l’écran d’accueil, en plein écran</small></span></button>`}
+      <a class="ligne-menu" href="#/meditation"><span class="pastille-ico">☾</span><span><b>Méditation guidée</b><small>Un verset, sept étapes, votre carnet</small></span></a>
       <a class="ligne-menu" href="#/lexique"><span class="pastille-ico">α</span><span><b>Lexique grec et hébreu</b><small>Les mots de Strong, en français</small></span></a>
       <a class="ligne-menu" href="#/projet"><span class="pastille-ico">✦</span><span><b>Le projet</b><small>La vision et ce qui arrive</small></span></a>
       <a class="ligne-menu" href="#/versions"><span class="pastille-ico">§</span><span><b>Les versions</b><small>${NB_FR()} Bibles françaises et leurs sources</small></span></a>
@@ -1392,4 +1394,280 @@ function cartePlanAccueil() {
     c.innerHTML = `<span class="cpa-ico">${Math.round(e.pct)}%</span><span><small>Mon plan · jour ${j} sur ${e.n}</small><b>${esc(resumeJour(p.jours[j - 1]))}</b></span><i>${e.fini ? 'Terminé' : 'Lire'}</i>`; }
   else { c.href = '#/plan/nouveau'; c.innerHTML = '<span class="cpa-ico">✦</span><span><small>Plan de lecture</small><b>Lisez la Bible à votre rythme</b></span><i>Créer</i>'; }
   $('.heros')?.after(c);
+}
+
+// ======================================================================
+// MÉDITATION GUIDÉE ET CARNET
+// ======================================================================
+const CLE_CARNET = 'umb-carnet';
+const carnet = () => { try { return JSON.parse(localStorage.getItem(CLE_CARNET) || '[]'); } catch { return []; } };
+const sauverCarnet = (l) => localStorage.setItem(CLE_CARNET, JSON.stringify(l));
+const majEntree = (id, f) => { const l = carnet(); const e = l.find((x) => x.id === id); if (e) { f(e); sauverCarnet(l); } return e; };
+function idbMed() {
+  return new Promise((ok, ko) => { const r = indexedDB.open('umb-meditation', 1); r.onupgradeneeded = () => r.result.createObjectStore('audio'); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
+}
+async function idbFaire(mode, f) {
+  const db = await idbMed();
+  return new Promise((ok, ko) => { const t = db.transaction('audio', mode); const req = f(t.objectStore('audio')); t.oncomplete = () => ok(req?.result); t.onerror = () => ko(t.error); });
+}
+const audioMettre = (id, blob) => idbFaire('readwrite', (s) => s.put(blob, id));
+const audioLire = (id) => idbFaire('readonly', (s) => s.get(id));
+const audioOter = (id) => idbFaire('readwrite', (s) => s.delete(id));
+
+const MED_ETAPES = [
+  { id: 'poser', titre: 'Se poser', part: 0.08, consigne: 'Installe-toi. Respire lentement. Laisse le bruit de la journée retomber.' },
+  { id: 'lire', titre: 'Lire lentement', part: 0.15, consigne: 'Lis le passage à voix basse, deux fois. Ne cherche rien encore : écoute.' },
+  { id: 'contexte', titre: 'Le contexte', part: 0.12, consigne: 'Regarde autour du passage.', questions: ['Qui parle, et à qui ?', 'Que se passe-t-il juste avant ?'] },
+  { id: 'mot', titre: 'Un mot', part: 0.15, consigne: 'Quel mot retient ton attention ? Touche-le.', apres: 'Répète-le doucement. Pourquoi celui-là, aujourd’hui ?' },
+  { id: 'questions', titre: 'Creuser', part: 0.25, consigne: 'Laisse chaque question descendre.', questions: ['Que me dit ce texte sur Dieu ?', 'Que me dit-il sur moi ?', 'Y a-t-il une promesse à recevoir, un ordre à suivre, quelque chose à laisser ?', 'Qu’est-ce que l’Esprit veut me montrer aujourd’hui ?'] },
+  { id: 'prier', titre: 'Répondre à Dieu', part: 0.17, consigne: 'Parle-lui de ce que tu as reçu. Écris ou enregistre ta prière.' },
+  { id: 'garder', titre: 'Garder', part: 0.08, consigne: 'En une phrase : ce que j’emporte aujourd’hui.' },
+];
+const MED_SUGG = [
+  ['PSA', 23, [1, 2, 3], 'Le berger'], ['MAT', 11, [28, 29, 30], 'Le repos'], ['ISA', 40, [29, 30, 31], 'La force'], ['JHN', 15, [4, 5], 'Demeurer'],
+  ['PHP', 4, [6, 7], 'La paix'], ['LAM', 3, [22, 23], 'Chaque matin'], ['ROM', 8, [38, 39], 'Rien ne nous sépare'], ['PSA', 46, [10], 'Arrête-toi'],
+];
+const ICO_MED = {
+  micro: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  note: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10l4 4v12H5z M15 4v4h4 M8.5 12h7M8.5 15.5h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>',
+  son: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path class="ondes" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+  suiv: '<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5.5v13l9-6.5z M17 5.5v13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>',
+};
+const versionMed = (v, code) => (v && PAR_V[v] && !PAR_V[v].direct && !PAR_V[v].original && PAR_V[v].livres[code] ? v : versionLecture(code));
+const lienMed = (v, code, c, vs) => `#/meditation/${v}/${code}/${c}/${vs[0]}${vs.length > 1 ? '-' + vs[vs.length - 1] : ''}`;
+const dureeTxt = (s) => (s < 60 ? `${Math.round(s)} s` : `${Math.round(s / 60)} min`);
+
+async function pageMeditation(rest) {
+  if (rest[0] === 'carnet') return rest[1] ? pageEntreeCarnet(rest[1]) : pageCarnet();
+  if (rest.length >= 4) return preparerMeditation(rest);
+  const l = carnet();
+  app.innerHTML = `<div class="page med-accueil">
+    <span class="surtitre">Méditation guidée</span>
+    <h1 class="h2">Méditer, c’est <span class="or">laisser un verset descendre.</span></h1>
+    <p class="chapo">Un passage au centre, le reste qui s’efface, une musique douce. Sept étapes pour lire, s’arrêter sur un mot, se poser les bonnes questions, puis répondre à Dieu. Vos notes et vos prières enregistrées restent sur cet appareil.</p>
+    <ol class="med-etapes">${MED_ETAPES.map((e, i) => `<li><span>${i + 1}</span><b>${e.titre}</b></li>`).join('')}</ol>
+    <h2 class="med-h">Choisir un passage</h2>
+    <div class="med-sugg">${MED_SUGG.map(([code, c, vs, t]) => `<a class="med-carte" href="${lienMed(versionMed(pref.v, code), code, c, vs)}"><small>${esc(t)}</small><b>${esc(refTxt(code, c, vs))}</b><span>Méditer →</span></a>`).join('')}</div>
+    <p class="med-astuce">Ou dans la Bible : touchez un ou plusieurs versets, puis <b>Méditer</b>.</p>
+    <h2 class="med-h">Mon carnet <small>${l.length ? `${l.length} méditation${l.length > 1 ? 's' : ''}` : ''}</small></h2>
+    ${l.length ? `<div class="med-liste">${l.slice(0, 6).map(ligneCarnet).join('')}</div>${l.length > 6 ? '<a class="lien-fleche" href="#/meditation/carnet">Tout le carnet →</a>' : ''}` : '<p class="med-vide">Vos méditations apparaîtront ici.</p>'}
+  </div>`;
+}
+const ligneCarnet = (e) => `<a class="med-ligne" href="#/meditation/carnet/${e.id}"><span class="med-date">${dateFr(e.date)}</span><b>${esc(e.ref)}</b><small>${esc(e.garde || e.mot ? (e.garde || `« ${e.mot} »`) : 'Sans note')}${e.audios?.length ? ` · ${e.audios.length} enregistrement${e.audios.length > 1 ? 's' : ''}` : ''}</small></a>`;
+function pageCarnet() {
+  const l = carnet();
+  app.innerHTML = `<div class="page med-accueil"><a class="lien-retour" href="#/meditation">← Méditation</a>
+    <h1 class="h2">Mon carnet</h1><p class="chapo">Tout reste sur cet appareil. Copiez une méditation pour la garder ailleurs.</p>
+    ${l.length ? `<div class="med-liste">${l.map(ligneCarnet).join('')}</div>` : '<p class="med-vide">Aucune méditation pour l’instant.</p>'}</div>`;
+}
+async function pageEntreeCarnet(id) {
+  const e = carnet().find((x) => x.id === id);
+  if (!e) return pageCarnet();
+  const notes = MED_ETAPES.filter((x) => e.notes?.[x.id]?.trim()).map((x) => `<div class="med-note"><small>${x.titre}</small><p>${esc(e.notes[x.id]).replace(/\n/g, '<br>')}</p></div>`).join('');
+  app.innerHTML = `<div class="page med-entree"><a class="lien-retour" href="#/meditation/carnet">← Mon carnet</a>
+    <span class="surtitre">${dateFr(e.date)} · ${dureeTxt(e.duree || 0)}</span>
+    <h1 class="h2">${esc(e.ref)}</h1>
+    <blockquote class="med-verset-carnet">${esc(e.texte)}<cite>${esc(PAR_V[e.v]?.nom ?? '')}</cite></blockquote>
+    ${e.mot ? `<p class="med-mot-carnet">Le mot : <b>${esc(e.mot)}</b></p>` : ''}
+    ${e.garde ? `<div class="med-garde"><small>Ce que j’emporte</small><p>${esc(e.garde)}</p></div>` : ''}
+    ${notes}
+    <div id="med-audios"></div>
+    <div class="med-actions"><a class="btn btn-braise" href="${lienMed(e.v, e.code, e.c, e.vs)}">Méditer à nouveau</a><button class="btn" id="mc-copier">Copier</button><button class="btn" id="mc-suppr">Supprimer</button></div>
+  </div>`;
+  const zone = $('#med-audios');
+  for (const [i, a] of (e.audios ?? []).entries()) {
+    const blob = await audioLire(a).catch(() => null); if (!blob) continue;
+    zone.insertAdjacentHTML('beforeend', `<div class="med-audio"><small>Prière enregistrée ${i + 1}</small><audio controls preload="metadata" src="${URL.createObjectURL(blob)}"></audio></div>`);
+  }
+  $('#mc-copier').onclick = () => copier([`${e.ref} — ${dateFr(e.date)}`, `« ${e.texte} »`, e.mot ? `Le mot : ${e.mot}` : '', ...MED_ETAPES.filter((x) => e.notes?.[x.id]?.trim()).map((x) => `${x.titre} : ${e.notes[x.id].trim()}`), e.garde ? `Ce que j’emporte : ${e.garde}` : ''].filter(Boolean).join('\n\n'), 'Méditation copiée');
+  $('#mc-suppr').onclick = () => {
+    const f = ouvrirFeuille(`<div class="feuille-tete"><h2>Supprimer cette méditation ?</h2></div><div class="feuille-corps"><p>Les notes et les enregistrements de cette méditation seront effacés de cet appareil. Cela ne peut pas être annulé.</p><div class="med-actions"><button class="btn btn-braise" id="ms-oui">Supprimer</button><button class="btn" id="ms-non">Annuler</button></div></div>`);
+    $('#ms-non', f).onclick = fermerFeuille;
+    $('#ms-oui', f).onclick = async () => { for (const a of e.audios ?? []) await audioOter(a).catch(() => {}); sauverCarnet(carnet().filter((x) => x.id !== id)); fermerFeuille(); toast('Méditation supprimée'); aller('#/meditation/carnet'); };
+  };
+}
+
+// ---------- Préparation ----------
+async function preparerMeditation([v0, code, c0, plage]) {
+  const c = +c0; const [a, b] = String(plage).split('-').map(Number); const vs = []; for (let k = a; k <= (b || a); k++) vs.push(k);
+  if (!livreDe(code) || !c || !a) return aller('#/meditation');
+  const v = versionMed(v0, code);
+  pageMeditation([]);
+  const f = ouvrirFeuille(`<div class="feuille-tete"><h2>${esc(refTxt(code, c, vs))}</h2><button class="ico-btn" id="mp-x" aria-label="Fermer">${ICO.x}</button></div>
+    <div class="feuille-corps"><p class="med-prep-txt">Combien de temps voulez-vous y consacrer ?</p>
+    <div class="med-durees">${[5, 10, 15, 20].map((m) => `<button class="choix-carte${m === 10 ? ' actif' : ''}" data-min="${m}"><b>${m} min</b></button>`).join('')}</div>
+    <label class="interrupteur"><input type="checkbox" id="mp-musique" checked><span></span> Musique douce</label>
+    <p class="note-locale">Le téléphone en silencieux, les notifications coupées : c’est votre temps avec Dieu.</p>
+    <button class="btn btn-braise grand-btn" id="mp-go">Commencer</button></div>`);
+  let minutes = 10;
+  $$('[data-min]', f).forEach((x) => (x.onclick = () => { minutes = +x.dataset.min; $$('[data-min]', f).forEach((y) => y.classList.toggle('actif', y === x)); }));
+  $('#mp-x', f).onclick = () => { fermerFeuille(); history.replaceState(null, '', '#/meditation'); };
+  $('#mp-go', f).onclick = async () => {
+    const musique = $('#mp-musique', f).checked; fermerFeuille();
+    const livre = await livreJSON(v, code, c); const ch = livre[c - 1] ?? [];
+    const texte = vs.map((k) => plat(ch[k - 1])).filter(Boolean).join(' ');
+    if (!texte) { toast('Passage introuvable'); return; }
+    const avant = []; const apres = [];
+    for (let k = Math.max(1, a - 3); k < a; k++) if (ch[k - 1]) avant.push(plat(ch[k - 1]));
+    for (let k = (b || a) + 1; k <= Math.min(ch.length, (b || a) + 3); k++) if (ch[k - 1]) apres.push(plat(ch[k - 1]));
+    lancerMeditation({ v, code, c, vs, texte, avant: avant.join(' '), apres: apres.join(' '), minutes, musique });
+  };
+}
+
+// ---------- Musique douce (synthétisée dans le navigateur) ----------
+function creerMusique() {
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+  const ctx = new AC(); const maitre = ctx.createGain(); maitre.gain.value = 0;
+  const filtre = ctx.createBiquadFilter(); filtre.type = 'lowpass'; filtre.frequency.value = 900; filtre.Q.value = 0.4;
+  const retard = ctx.createDelay(1.5); retard.delayTime.value = 0.9; const retour = ctx.createGain(); retour.gain.value = 0.35;
+  filtre.connect(maitre); filtre.connect(retard); retard.connect(retour); retour.connect(retard); retour.connect(maitre); maitre.connect(ctx.destination);
+  const ACC = [[146.83, 220, 329.63, 369.99], [123.47, 185, 293.66, 369.99], [98, 196, 293.66, 329.63], [110, 220, 277.18, 329.63]];
+  const voix = ACC[0].map((fr, i) => { const o = ctx.createOscillator(); o.type = i ? 'sine' : 'triangle'; o.frequency.value = fr; const g = ctx.createGain(); g.gain.value = i ? 0.05 : 0.07; const l = ctx.createOscillator(); l.frequency.value = 0.05 + i * 0.03; const lg = ctx.createGain(); lg.gain.value = 0.025; l.connect(lg); lg.connect(g.gain); l.start(); o.connect(g); g.connect(filtre); o.start(); return o; });
+  let n = 0; const tour = setInterval(() => { n = (n + 1) % ACC.length; const t = ctx.currentTime; voix.forEach((o, i) => o.frequency.setTargetAtTime(ACC[n][i], t, 2.2)); }, 14000);
+  let volume = 0.55;
+  return {
+    ctx, get volume() { return volume; },
+    monter() { ctx.resume(); maitre.gain.setTargetAtTime(volume, ctx.currentTime, 2.5); },
+    couper() { maitre.gain.setTargetAtTime(0, ctx.currentTime, 0.6); },
+    regler(x) { volume = x; maitre.gain.setTargetAtTime(x, ctx.currentTime, 0.3); },
+    cloche() { const t = ctx.currentTime; [523.25, 784, 1046.5].forEach((fr, i) => { const o = ctx.createOscillator(); o.frequency.value = fr; const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.09 / (i + 1), t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 4.5); o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + 4.6); }); },
+    fin() { clearInterval(tour); maitre.gain.setTargetAtTime(0, ctx.currentTime, 0.8); setTimeout(() => ctx.close(), 2500); },
+  };
+}
+
+// ---------- Séance ----------
+let MED = null;
+function arreterMeditation() {
+  if (!MED) return;
+  const m = MED; MED = null;
+  clearInterval(m.tic); m.musique?.fin(); m.verrou?.release?.().catch(() => {});
+  if (m.rec && m.rec.state !== 'inactive') m.rec.stop();
+  m.el.remove(); document.body.classList.remove('en-meditation');
+  const e = carnet().find((x) => x.id === m.id);
+  if (e && !e.audios?.length && !Object.values(e.notes ?? {}).some((t) => t.trim()) && !e.garde && !e.mot && (e.duree ?? 0) < 60) sauverCarnet(carnet().filter((x) => x.id !== m.id));
+}
+function lancerMeditation({ v, code, c, vs, texte, avant, apres, minutes, musique }) {
+  arreterMeditation();
+  const id = 'm' + Date.now().toString(36);
+  const ref = refTxt(code, c, vs);
+  sauverCarnet([{ id, date: AUJ, ref, v, code, c, vs, texte, notes: {}, audios: [], duree: 0 }, ...carnet()]);
+  const total = minutes * 60;
+  const bornes = []; let cumul = 0; for (const e of MED_ETAPES) { bornes.push(cumul); cumul += e.part * total; }
+  const mots = texte.split(/\s+/).filter(Boolean);
+  const el = document.createElement('div'); el.className = 'meditation'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', `Méditation : ${ref}`);
+  el.innerHTML = `<div class="med-fond" aria-hidden="true"><p>${esc(avant)} ${esc(texte)} ${esc(apres)}</p><i class="brume b1"></i><i class="brume b2"></i><i class="brume b3"></i></div>
+    <header class="med-haut"><button class="med-ico" id="md-x" aria-label="Terminer">${ICO.x}</button>
+      <ol class="med-points">${MED_ETAPES.map((e) => `<li data-p="${e.id}" title="${e.titre}"></li>`).join('')}</ol>
+      <span class="med-temps" id="md-temps"></span></header>
+    <main class="med-centre">
+      <p class="med-etape" id="md-etape"></p>
+      <div class="med-souffle" id="md-souffle" aria-hidden="true"><i></i><span></span></div>
+      <p class="med-contexte avant" id="md-avant">${esc(avant)}</p>
+      <blockquote class="med-verset" id="md-verset">${mots.map((w, i) => `<span data-i="${i}">${esc(w)}</span>`).join(' ')}</blockquote>
+      <cite class="med-ref">${esc(ref)} · ${esc(PAR_V[v].court)}</cite>
+      <p class="med-contexte apres" id="md-apres">${esc(apres)}</p>
+      <p class="med-consigne" id="md-consigne"></p>
+      <p class="med-question" id="md-question" aria-live="polite"></p>
+      <div class="med-saisie" id="md-saisie" hidden><textarea id="md-texte" rows="3" placeholder="Écrivez ici…"></textarea></div>
+    </main>
+    <footer class="med-bas">
+      <button class="med-ico" id="md-son" aria-label="Musique" aria-pressed="${musique}">${ICO_MED.son}</button>
+      <button class="med-ico" id="md-rec" aria-label="Enregistrer ma voix" aria-pressed="false">${ICO_MED.micro}<em id="md-rec-t"></em></button>
+      <button class="med-pause" id="md-pause" aria-label="Pause">${ICO.play}</button>
+      <button class="med-ico" id="md-carnet" aria-label="Mon carnet">${ICO_MED.note}</button>
+      <button class="med-ico" id="md-suiv" aria-label="Étape suivante">${ICO_MED.suiv}</button>
+    </footer>
+    <section class="med-tiroir" id="md-tiroir" hidden><div class="med-tiroir-tete"><b>Mon carnet</b><button class="med-ico" id="md-tiroir-x" aria-label="Fermer">${ICO.x}</button></div><div id="md-tiroir-corps"></div></section>`;
+  el.style.setProperty('--v-taille', texte.length < 140 ? 'clamp(1.5rem, 3.8vw, 2.4rem)' : texte.length < 260 ? 'clamp(1.22rem, 3vw, 2rem)' : 'clamp(1.06rem, 2.4vw, 1.7rem)');
+  document.body.append(el); document.body.classList.add('en-meditation');
+  MED = { id, el, t: 0, reel: 0, pause: false, etape: -1, musique: musique ? creerMusique() : null, rec: null, recDebut: 0 };
+  const m = MED;
+  m.musique?.monter();
+  navigator.wakeLock?.request?.('screen').then((w) => { if (MED === m) m.verrou = w; else w.release(); }).catch(() => {});
+  const E = (s) => $(s, el);
+  const sauverNote = () => { const et = MED_ETAPES[m.etape]; if (!et) return; const val = E('#md-texte').value; majEntree(id, (x) => { if (et.id === 'garder') x.garde = val.trim(); else x.notes[et.id] = val; }); };
+  E('#md-texte').addEventListener('input', sauverNote);
+  E('#md-verset').addEventListener('click', (ev) => {
+    const s = ev.target.closest('span[data-i]'); if (!s || MED_ETAPES[m.etape]?.id !== 'mot') return;
+    $$('.choisi', E('#md-verset')).forEach((x) => x.classList.remove('choisi')); s.classList.add('choisi');
+    const mot = s.textContent.replace(/^[«"“(]+|[.,;:!?»"”)]+$/g, '');
+    majEntree(id, (x) => (x.mot = mot)); E('#md-question').textContent = MED_ETAPES[m.etape].apres; m.motChoisi = true;
+  });
+  const allerEtape = (i) => {
+    if (m.etape >= 0) sauverNote();
+    m.etape = i; const et = MED_ETAPES[i];
+    if (!et) return finir();
+    if (i > 0) m.musique?.cloche();
+    el.dataset.etape = et.id;
+    $$('.med-points li', el).forEach((li, k) => { li.classList.toggle('fait', k < i); li.classList.toggle('actif', k === i); });
+    E('#md-etape').textContent = `${i + 1} · ${et.titre}`;
+    E('#md-consigne').textContent = et.consigne;
+    E('#md-question').textContent = '';
+    m.qVue = -1;
+    const ecrit = ['contexte', 'mot', 'questions', 'prier', 'garder'].includes(et.id);
+    E('#md-saisie').hidden = !ecrit;
+    const e = carnet().find((x) => x.id === id);
+    E('#md-texte').value = et.id === 'garder' ? e?.garde ?? '' : e?.notes?.[et.id] ?? '';
+    E('#md-texte').placeholder = { contexte: 'Ce que je remarque…', mot: 'Pourquoi ce mot…', questions: 'Ce que je reçois…', prier: 'Seigneur…', garder: 'Aujourd’hui, j’emporte…' }[et.id] ?? '';
+    if (et.id === 'mot' && e?.mot) { m.motChoisi = true; E('#md-question').textContent = et.apres; }
+  };
+  const finir = () => {
+    sauverNote(); clearInterval(m.tic); m.musique?.cloche(); m.musique?.couper();
+    if (m.rec && m.rec.state !== 'inactive') m.rec.stop();
+    majEntree(id, (x) => (x.duree = Math.round(m.reel)));
+    el.dataset.etape = 'fin'; E('#md-temps').textContent = '';
+    E('.med-centre').innerHTML = `<p class="med-etape">Méditation terminée</p><blockquote class="med-verset fin">${esc(texte)}</blockquote><cite class="med-ref">${esc(ref)}</cite>
+      <p class="med-consigne">« Ta parole est une lampe à mes pieds, et une lumière sur mon sentier. » <small>Psaume 119.105</small></p>
+      <div class="med-actions"><a class="btn btn-braise" href="#/meditation/carnet/${id}">Voir dans mon carnet</a><button class="btn" id="md-fermer">Fermer</button></div>`;
+    E('.med-bas').hidden = true;
+    E('#md-fermer').onclick = () => { arreterMeditation(); aller('#/meditation'); };
+    E('.med-centre a').addEventListener('click', () => setTimeout(arreterMeditation, 0));
+  };
+  const majTemps = () => {
+    const reste = Math.max(0, total - m.t); E('#md-temps').textContent = `${Math.floor(reste / 60)}:${String(Math.floor(reste % 60)).padStart(2, '0')}`;
+    const i = bornes.reduce((acc, bo, k) => (m.t >= bo ? k : acc), 0);
+    if (i !== m.etape && i > m.etape) allerEtape(i);
+    const et = MED_ETAPES[m.etape]; if (!et) return;
+    const dans = m.t - bornes[m.etape]; const long = et.part * total;
+    if (et.id === 'lire') { const k = Math.floor((dans / long) * mots.length * 1.6) % (mots.length + 6); $$('#md-verset span', el).forEach((s, j) => s.classList.toggle('lu', j <= k)); }
+    if (et.questions && et.id !== 'mot') { const q = Math.min(et.questions.length - 1, Math.floor((dans / long) * et.questions.length)); if (q !== m.qVue) { m.qVue = q; E('#md-question').textContent = et.questions[q]; } }
+    if (m.rec?.state === 'recording') { const s = Math.round((performance.now() - m.recDebut) / 1000); E('#md-rec-t').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
+    if (m.t >= total) finir();
+  };
+  let dernier = performance.now();
+  m.tic = setInterval(() => { const n = performance.now(); if (!m.pause) { m.t += (n - dernier) / 1000; m.reel += (n - dernier) / 1000; if (Math.round(m.reel * 4) % 60 === 0) majEntree(id, (x) => (x.duree = Math.round(m.reel))); } dernier = n; majTemps(); }, 250);
+  allerEtape(0); majTemps();
+  E('#md-x').onclick = () => { if (m.etape >= MED_ETAPES.length - 1 || m.reel > 60) finir(); else { arreterMeditation(); history.back(); } };
+  E('#md-suiv').onclick = () => { if (m.etape < MED_ETAPES.length - 1) { m.t = bornes[m.etape + 1]; majTemps(); } else finir(); };
+  E('#md-pause').onclick = (ev) => { m.pause = !m.pause; ev.currentTarget.classList.toggle('en-pause', m.pause); ev.currentTarget.setAttribute('aria-label', m.pause ? 'Reprendre' : 'Pause'); el.classList.toggle('en-pause', m.pause); if (m.pause) m.musique?.couper(); else m.musique?.monter(); };
+  E('#md-son').onclick = (ev) => {
+    if (!m.musique) { m.musique = creerMusique(); m.musique?.monter(); ev.currentTarget.setAttribute('aria-pressed', 'true'); return; }
+    const on = ev.currentTarget.getAttribute('aria-pressed') !== 'true'; ev.currentTarget.setAttribute('aria-pressed', on); on ? m.musique.monter() : m.musique.couper();
+  };
+  E('#md-rec').onclick = async (ev) => {
+    const b = ev.currentTarget;
+    if (m.rec?.state === 'recording') { m.rec.stop(); return; }
+    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return toast('L’enregistrement n’est pas possible sur ce navigateur');
+    let flux; try { flux = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); } catch { return toast('Micro refusé : autorisez-le dans les réglages du navigateur'); }
+    const morceaux = []; const rec = new MediaRecorder(flux); m.rec = rec;
+    rec.ondataavailable = (e2) => e2.data.size && morceaux.push(e2.data);
+    rec.onstop = async () => {
+      flux.getTracks().forEach((t) => t.stop()); b.setAttribute('aria-pressed', 'false'); b.classList.remove('rec'); E('#md-rec-t') && (E('#md-rec-t').textContent = '');
+      if (!morceaux.length) return;
+      const aid = `${id}-a${Date.now().toString(36)}`;
+      try { await audioMettre(aid, new Blob(morceaux, { type: rec.mimeType || 'audio/webm' })); majEntree(id, (x) => x.audios.push(aid)); toast('Prière enregistrée dans le carnet'); } catch { toast('Enregistrement impossible sur cet appareil'); }
+    };
+    rec.start(); m.recDebut = performance.now(); b.setAttribute('aria-pressed', 'true'); b.classList.add('rec'); toast('Enregistrement… touchez encore pour arrêter');
+  };
+  E('#md-carnet').onclick = async () => {
+    sauverNote();
+    const e = carnet().find((x) => x.id === id); const t = E('#md-tiroir');
+    const notes = MED_ETAPES.filter((x) => (x.id === 'garder' ? e.garde : e.notes?.[x.id])?.trim()).map((x) => `<p><small>${x.titre}</small>${esc(x.id === 'garder' ? e.garde : e.notes[x.id])}</p>`).join('');
+    E('#md-tiroir-corps').innerHTML = `${e.mot ? `<p><small>Le mot</small>${esc(e.mot)}</p>` : ''}${notes || '<p class="med-vide">Rien d’écrit pour l’instant.</p>'}<div id="md-tiroir-audios"></div>`;
+    for (const [i, a] of (e.audios ?? []).entries()) { const blob = await audioLire(a).catch(() => null); if (blob) $('#md-tiroir-audios', el).insertAdjacentHTML('beforeend', `<div class="med-audio"><small>Prière ${i + 1}</small><audio controls src="${URL.createObjectURL(blob)}"></audio></div>`); }
+    t.hidden = false;
+  };
+  E('#md-tiroir-x').onclick = () => (E('#md-tiroir').hidden = true);
+  el.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') E('#md-x').click(); if (ev.key === ' ' && ev.target.tagName !== 'TEXTAREA') { ev.preventDefault(); E('#md-pause').click(); } });
+  el.tabIndex = -1; el.focus();
 }

@@ -857,3 +857,114 @@ body.installee .carte-installer, body.installee #m-installer { display: none !im
 .plan-actions .btn { min-width: 0; padding: 0 20px; }
 .plan-actions .bascule-audio { flex: none; }
 @media (max-width: 420px) { .plan-actions .bascule-audio span { display: none; } .plan-actions .bascule-audio { width: 50px; padding: 0; } }
+
+/* ================= MÉDITATION GUIDÉE ================= */
+.med-accueil, .med-entree { max-width: 860px; }
+.med-etapes { list-style: none; padding: 0; margin: 34px 0 8px; display: flex; flex-wrap: wrap; gap: 8px; }
+.med-etapes li { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px 8px 8px; border-radius: 999px; background: var(--blanc); border: 1px solid var(--filet); font-size: .86rem; }
+.med-etapes li span { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--fond-2); color: var(--braise-f); font-weight: 800; font-size: .75rem; }
+.med-h { font-family: var(--sans); font-size: 1.1rem; font-weight: 800; margin: 46px 0 16px; display: flex; align-items: baseline; gap: 10px; }
+.med-h small { font-weight: 600; color: var(--texte-3); font-size: .82rem; }
+.med-sugg { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+.med-carte { display: flex; flex-direction: column; gap: 6px; padding: 18px; border-radius: var(--rayon); text-decoration: none; color: #fff; min-height: 128px; background: radial-gradient(120% 120% at 100% 0%, rgba(255,91,46,.55), transparent 55%), radial-gradient(90% 90% at 0% 100%, rgba(244,190,79,.35), transparent 60%), var(--encre); box-shadow: var(--ombre-1); transition: transform .2s; }
+.med-carte:hover { transform: translateY(-2px); }
+.med-carte small { font-size: .72rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--or-vif); }
+.med-carte b { font-family: var(--serif); font-size: 1.15rem; font-weight: 600; line-height: 1.3; }
+.med-carte span { margin-top: auto; font-size: .85rem; font-weight: 700; opacity: .85; }
+.med-astuce { margin-top: 16px; color: var(--texte-2); font-size: .95rem; }
+.med-liste { display: grid; gap: 10px; }
+.med-ligne { display: grid; grid-template-columns: auto 1fr; gap: 2px 16px; padding: 14px 18px; border-radius: 14px; background: var(--blanc); border: 1px solid var(--filet); text-decoration: none; color: var(--encre); min-height: 44px; }
+.med-ligne .med-date { grid-row: span 2; font-size: .78rem; font-weight: 700; color: var(--braise-f); align-self: center; min-width: 92px; }
+.med-ligne small { color: var(--texte-3); font-size: .86rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.med-vide { color: var(--texte-3); font-style: italic; }
+.lien-retour { display: inline-flex; align-items: center; min-height: 44px; font-weight: 700; color: var(--texte-2); text-decoration: none; margin-bottom: 10px; }
+.med-verset-carnet { margin: 22px 0; padding: 22px 24px; border-left: 3px solid var(--braise); background: var(--blanc); border-radius: 0 14px 14px 0; font-family: var(--serif); font-size: 1.2rem; line-height: 1.6; }
+.med-verset-carnet cite { display: block; margin-top: 10px; font-family: var(--sans); font-style: normal; font-size: .8rem; color: var(--texte-3); }
+.med-mot-carnet b { font-family: var(--serif); color: var(--braise-f); font-size: 1.15rem; }
+.med-garde { margin: 18px 0; padding: 18px 22px; border-radius: 14px; background: var(--degrade); color: #fff; }
+.med-garde small, .med-note small, .med-audio small { display: block; font-size: .72rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; opacity: .8; margin-bottom: 6px; }
+.med-garde p { font-family: var(--serif); font-size: 1.2rem; margin: 0; }
+.med-note { padding: 14px 0; border-bottom: 1px solid var(--filet); }
+.med-note small { color: var(--braise-f); opacity: 1; }
+.med-note p { font-family: var(--serif); margin: 0; line-height: 1.6; }
+.med-audio { margin: 14px 0; } .med-audio audio { width: 100%; }
+.med-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+.med-prep-txt { font-weight: 700; margin: 0 0 12px; }
+.med-durees { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 18px; }
+.med-durees .choix-carte { min-height: 56px; justify-content: center; text-align: center; }
+
+/* Séance plein écran */
+body.en-meditation { overflow: hidden; }
+body.en-meditation .onglets, body.en-meditation #ecoute { display: none !important; }
+.meditation { position: fixed; inset: 0; z-index: 400; display: flex; flex-direction: column; color: #F6F1E7; background: #110D18; overflow: hidden; outline: none; padding: env(safe-area-inset-top, 0) 0 env(safe-area-inset-bottom, 0); }
+.med-fond { position: absolute; inset: -10%; pointer-events: none; }
+.med-fond p { position: absolute; inset: 0; margin: 0; padding: 6vh 4vw; font-family: var(--serif); font-size: clamp(2rem, 6vw, 4.6rem); line-height: 1.4; color: rgba(255,220,190,.18); filter: blur(14px); overflow: hidden; }
+.brume { position: absolute; border-radius: 50%; filter: blur(70px); opacity: .55; animation: brume 26s ease-in-out infinite alternate; }
+.b1 { width: 60vmax; height: 60vmax; left: -15vmax; top: -20vmax; background: #FF5B2E; opacity: .32; }
+.b2 { width: 55vmax; height: 55vmax; right: -20vmax; bottom: -25vmax; background: #F4BE4F; opacity: .22; animation-duration: 34s; }
+.b3 { width: 40vmax; height: 40vmax; left: 30%; top: 40%; background: #6C3BAA; opacity: .2; animation-duration: 40s; }
+@keyframes brume { to { transform: translate(6vmax, 4vmax) scale(1.15); } }
+.meditation.en-pause .brume { animation-play-state: paused; }
+.med-haut, .med-bas { position: relative; display: flex; align-items: center; gap: 12px; padding: 14px 18px; }
+.med-haut { justify-content: space-between; }
+.med-points { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; flex: 1; justify-content: center; max-width: 340px; }
+.med-points li { flex: 1; height: 4px; border-radius: 4px; background: rgba(255,255,255,.16); transition: background .6s; }
+.med-points li.fait { background: rgba(244,190,79,.7); }
+.med-points li.actif { background: linear-gradient(90deg, #FF5B2E, #F4BE4F); }
+.med-temps { font-variant-numeric: tabular-nums; font-weight: 700; font-size: .9rem; min-width: 44px; text-align: right; opacity: .8; }
+.med-ico { position: relative; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06); color: inherit; cursor: pointer; backdrop-filter: blur(8px); flex: none; }
+.med-ico[aria-pressed="false"] .ondes { opacity: .2; }
+.med-ico.rec { background: #D9461C; border-color: transparent; animation: pulse 1.6s ease-in-out infinite; }
+.med-ico em { position: absolute; top: -18px; left: 50%; transform: translateX(-50%); font-style: normal; font-size: .72rem; font-weight: 700; white-space: nowrap; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 10px rgba(217,70,28,.18); } }
+.med-centre { position: relative; flex: 1; overflow-y: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 10px clamp(20px, 6vw, 80px); gap: 14px; }
+.med-etape { margin: 0; font-size: .74rem; font-weight: 800; letter-spacing: .22em; text-transform: uppercase; color: #F4BE4F; }
+.med-verset { margin: 0; max-width: 760px; font-family: var(--serif); font-size: clamp(1.45rem, 3.6vw, 2.35rem); line-height: 1.5; color: #FFF8EE; text-shadow: 0 0 40px rgba(255,140,80,.35); animation: respire 10s ease-in-out infinite; transition: opacity 1s, filter 1s; }
+@keyframes respire { 50% { text-shadow: 0 0 70px rgba(255,160,90,.6); } }
+.med-verset span { transition: color .8s, opacity .8s; border-radius: 6px; }
+.meditation[data-etape="lire"] .med-verset span { opacity: .45; }
+.meditation[data-etape="lire"] .med-verset span.lu { opacity: 1; }
+.meditation[data-etape="mot"] .med-verset span { cursor: pointer; padding: 0 2px; }
+.meditation[data-etape="mot"] .med-verset span:hover { background: rgba(255,255,255,.08); }
+.med-verset span.choisi { color: #1B1320; background: linear-gradient(95deg, #FF7A4E, #F4BE4F); box-shadow: 0 0 30px rgba(255,140,80,.6); }
+.med-verset.fin { animation: none; }
+.med-ref { font-style: normal; font-size: .82rem; font-weight: 700; letter-spacing: .06em; opacity: .7; }
+.med-contexte { display: none; margin: 0; max-width: 680px; font-family: var(--serif); font-size: 1rem; line-height: 1.6; color: rgba(255,248,238,.5); }
+.meditation[data-etape="contexte"] .med-contexte { display: block; }
+.med-contexte:empty { display: none !important; }
+.med-consigne { margin: 6px 0 0; max-width: 560px; font-size: 1.02rem; line-height: 1.55; color: rgba(255,248,238,.85); }
+.med-consigne small { display: block; margin-top: 6px; opacity: .6; font-size: .8rem; }
+.med-question { margin: 0; max-width: 620px; min-height: 1.5em; font-family: var(--serif); font-style: italic; font-size: clamp(1.15rem, 2.6vw, 1.5rem); color: #FFD9A8; animation: apparait .9s ease; }
+@keyframes apparait { from { opacity: 0; transform: translateY(6px); } }
+.med-saisie { width: min(620px, 100%); }
+.med-saisie textarea { width: 100%; min-height: 84px; resize: vertical; padding: 14px 16px; border-radius: 14px; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.07); color: #FFF8EE; font-family: var(--serif); font-size: 16px; line-height: 1.5; backdrop-filter: blur(10px); }
+.med-saisie textarea::placeholder { color: rgba(255,248,238,.4); }
+.med-saisie textarea:focus { outline: none; border-color: rgba(244,190,79,.6); }
+.med-souffle { display: none; position: relative; width: 120px; height: 120px; place-items: center; }
+.meditation[data-etape="poser"] .med-souffle { display: grid; }
+.meditation[data-etape="poser"] .med-verset { opacity: .35; filter: blur(2px); }
+.med-souffle i { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle, rgba(255,140,80,.55), rgba(244,190,79,.12) 60%, transparent 70%); animation: souffle 10s ease-in-out infinite; }
+.med-souffle span::before { content: 'Inspire'; font-weight: 700; font-size: .85rem; letter-spacing: .1em; animation: mots-souffle 10s steps(1) infinite; }
+@keyframes souffle { 0% { transform: scale(.55); } 40% { transform: scale(1); } 100% { transform: scale(.55); } }
+@keyframes mots-souffle { 0% { content: 'Inspire'; } 40% { content: 'Expire'; } }
+.meditation.en-pause .med-souffle i, .meditation.en-pause .med-verset { animation-play-state: paused; }
+.med-bas { justify-content: center; gap: 14px; padding-bottom: 20px; }
+.med-pause { width: 64px; height: 64px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer; color: #1B1320; background: linear-gradient(135deg, #FF7A4E, #F4BE4F); box-shadow: 0 14px 40px -12px rgba(255,110,60,.7); }
+.med-pause .i-play { display: none; } .med-pause.en-pause .i-play { display: block; } .med-pause.en-pause .i-pause { display: none; }
+.med-tiroir { position: absolute; left: 0; right: 0; bottom: 0; max-height: 70%; overflow-y: auto; padding: 18px 22px calc(24px + env(safe-area-inset-bottom, 0)); background: rgba(27,20,34,.96); backdrop-filter: blur(16px); border-radius: 22px 22px 0 0; border-top: 1px solid rgba(255,255,255,.12); animation: feuille-monte .35s ease; }
+.med-tiroir-tete { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+.med-tiroir p { font-family: var(--serif); line-height: 1.55; margin: 12px 0; }
+.med-tiroir small { display: block; font-family: var(--sans); font-size: .7rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #F4BE4F; margin-bottom: 4px; }
+.meditation .med-actions { justify-content: center; }
+.meditation .btn:not(.btn-braise) { background: rgba(255,255,255,.08); color: #fff; border-color: rgba(255,255,255,.18); }
+@media (max-width: 600px) {
+  .med-durees { grid-template-columns: repeat(2, 1fr); }
+  .med-bas { gap: 10px; }
+  .med-centre { justify-content: flex-start; padding-top: 4vh; }
+  .med-ligne { grid-template-columns: 1fr; } .med-ligne .med-date { grid-row: auto; }
+}
+@media (prefers-reduced-motion: reduce) { .brume, .med-verset, .med-souffle i { animation: none; } }
+.meditation .med-verset { font-size: var(--v-taille, clamp(1.45rem, 3.6vw, 2.35rem)); }
+.meditation[data-etape="contexte"] .med-contexte { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: .92rem; }
+.med-durees .choix-carte { align-items: center; }
+@media (max-width: 600px) { .med-centre { gap: 10px; padding-bottom: 12px; } .med-consigne { font-size: .95rem; } .med-saisie textarea { min-height: 70px; } }
