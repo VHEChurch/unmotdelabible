@@ -193,10 +193,10 @@ function route() {
   fermerFeuille(); fermerPanneau(); $('#selection').hidden = true;
   document.body.classList.toggle('lecture', page === 'bible' || page === 'recherche');
   $$('.tete-nav a, .tete-don').forEach((a) => a.classList.toggle('actif', a.dataset.nav === (page === 'recherche' ? 'bible' : page)));
-  const onglet = ['recherche'].includes(page) ? 'bible' : ['strong'].includes(page) ? 'lexique' : ['projet', 'versions', 'soutenir'].includes(page) ? 'plus' : page;
+  const onglet = ['recherche'].includes(page) ? 'bible' : ['projet', 'versions', 'soutenir', 'lexique', 'strong'].includes(page) ? 'plus' : page;
   $$('#onglets [data-onglet]').forEach((a) => { const on = a.dataset.onglet === onglet; a.classList.toggle('actif', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   document.body.classList.remove('barres-cachees');
-  const vues = { '': () => { accueil(); carteInstaller(); }, bible: lecteur, recherche: recherche, strong: pageStrong, lexique: pageLexique, mots: pageMots, projet: pageProjet, soutenir: pageSoutenir, versions: pageVersions };
+  const vues = { plan: pagePlan, '': () => { accueil(); carteInstaller(); cartePlanAccueil(); }, bible: lecteur, recherche: recherche, strong: pageStrong, lexique: pageLexique, mots: pageMots, projet: pageProjet, soutenir: pageSoutenir, versions: pageVersions };
   (vues[page] ?? accueil)(rest);
   if (page !== 'bible') window.scrollTo(0, 0);
 }
@@ -449,6 +449,7 @@ async function rendreChapitre() {
   for (const k of LEC.sel) $$(`[data-v="${k}"]`, zone).forEach((e) => e.classList.add('sel'));
   majSelection();
   majEcouter();
+  bandeauPlan();
 }
 function chapVoisin(d) {
   const { v, code, c } = LEC; const liv = PAR_V[v].livres; const codes = LIVRES.map((l) => l.code).filter((k) => liv[k]);
@@ -1090,6 +1091,7 @@ function menuPlus() {
   const f = ouvrirFeuille(`<div class="feuille-tete"><h2>Un mot de la Bible</h2><button class="ico-btn" id="m-x" aria-label="Fermer">${ICO.x}</button></div>
     <div class="feuille-corps menu-plus">
       ${estInstallee() ? '' : `<button class="ligne-menu mise-avant" id="m-installer"><img src="img/icone-192.png" alt="" width="44" height="44"><span><b>Installer l’application</b><small>Sur l’écran d’accueil, en plein écran</small></span></button>`}
+      <a class="ligne-menu" href="#/lexique"><span class="pastille-ico">α</span><span><b>Lexique grec et hébreu</b><small>Les mots de Strong, en français</small></span></a>
       <a class="ligne-menu" href="#/projet"><span class="pastille-ico">✦</span><span><b>Le projet</b><small>La vision et ce qui arrive</small></span></a>
       <a class="ligne-menu" href="#/versions"><span class="pastille-ico">§</span><span><b>Les versions</b><small>${NB_FR()} Bibles françaises et leurs sources</small></span></a>
       <a class="ligne-menu" href="#/soutenir"><span class="pastille-ico">♥</span><span><b>Soutenir</b><small>Porter le projet avec nous</small></span></a>
@@ -1149,4 +1151,245 @@ function carteInstaller() {
   b.innerHTML = '<img src="img/icone-192.png" alt="" width="44" height="44"><span><b>Installer l’application</b><small>Un mot de la Bible sur votre écran d’accueil</small></span><i>Installer</i>';
   b.onclick = installer;
   $('.heros')?.after(b);
+}
+
+// ======================================================================
+// PLAN DE LECTURE PERSONNALISÉ (gardé sur l'appareil, sans compte)
+// ======================================================================
+const CLE_PLAN = 'umb-plan';
+const planActif = () => { try { return JSON.parse(localStorage.getItem(CLE_PLAN) || 'null'); } catch { return null; } };
+const sauverPlan = (p) => { if (p) localStorage.setItem(CLE_PLAN, JSON.stringify(p)); else localStorage.removeItem(CLE_PLAN); };
+const jourISO = (d = new Date()) => d.toLocaleDateString('fr-CA');
+const ajouterJours = (iso, n) => { const [a, m, j] = iso.split('-').map(Number); return jourISO(new Date(a, m - 1, j + n)); };
+const ecartJours = (a, b) => { const [x, y, z] = a.split('-').map(Number), [u, v, w] = b.split('-').map(Number); return Math.round((new Date(u, v - 1, w) - new Date(x, y - 1, z)) / 864e5); };
+const cleChap = (code, c) => `${code}.${c}`;
+const OBJECTIFS = [
+  { id: 'bible', titre: 'Toute la Bible', sous: 'De la Genèse à l’Apocalypse', ico: '✦', livres: () => LIVRES.filter((l) => l.groupe !== 'dc').map((l) => l.code) },
+  { id: 'nt', titre: 'Le Nouveau Testament', sous: 'De Matthieu à l’Apocalypse', ico: '✝', livres: () => LIVRES.filter((l) => l.groupe === 'nt').map((l) => l.code) },
+  { id: 'at', titre: 'L’Ancien Testament', sous: 'De la Genèse à Malachie', ico: '◈', livres: () => LIVRES.filter((l) => l.groupe === 'at').map((l) => l.code) },
+  { id: 'evangiles', titre: 'Les quatre Évangiles', sous: 'Matthieu, Marc, Luc et Jean', ico: '❖', livres: () => ['MAT', 'MRK', 'LUK', 'JHN'] },
+  { id: 'sagesse', titre: 'Psaumes et Proverbes', sous: 'La prière et la sagesse', ico: '♪', livres: () => ['PSA', 'PRO'] },
+  { id: 'choix', titre: 'Mes livres', sous: 'Un ou plusieurs livres au choix', ico: '☰', livres: () => [] },
+];
+const DUREES = [[30, '30 jours'], [60, '2 mois'], [90, '3 mois'], [180, '6 mois'], [365, '1 an']];
+const versetsDe = (code, c) => PAR_V.lsg.livres[code]?.[c - 1] ?? PAR_V.jnd.livres[code]?.[c - 1] ?? 25;
+const chapitresDe = (codes) => codes.flatMap((code) => Array.from({ length: (PAR_V.lsg.livres[code] ?? PAR_V.jnd.livres[code] ?? []).length }, (_, i) => ({ code, c: i + 1 })));
+
+// Répartit des chapitres sur n jours, au plus près d'un même nombre de versets par jour
+function repartir(chaps, n) {
+  if (chaps.length < n) { // moins de chapitres que de jours : on les étale sur toute la période
+    const total = chaps.reduce((a, x) => a + versetsDe(x.code, x.c), 0); const jours = Array.from({ length: n }, () => []); let cumul = 0;
+    for (const x of chaps) { const v = versetsDe(x.code, x.c); let d = Math.min(n - 1, Math.floor(((cumul + v / 2) / total) * n)); jours[d].push(cleChap(x.code, x.c)); cumul += v; }
+    return jours;
+  }
+  const jours = []; let i = 0;
+  let reste = chaps.reduce((a, x) => a + versetsDe(x.code, x.c), 0);
+  for (let d = 0; d < n; d++) {
+    const joursRestants = n - d;
+    const cible = reste / joursRestants; const jour = []; let somme = 0;
+    while (i < chaps.length) {
+      const v = versetsDe(chaps[i].code, chaps[i].c);
+      if (jour.length) {
+        if (chaps.length - i <= joursRestants - 1) break; // garder au moins un chapitre pour chaque jour qui reste
+        if (Math.abs(somme + v - cible) > Math.abs(somme - cible)) break;
+      }
+      jour.push(cleChap(chaps[i].code, chaps[i].c)); somme += v; reste -= v; i++;
+    }
+    jours.push(jour);
+  }
+  while (i < chaps.length) jours[jours.length - 1].push(cleChap(chaps[i].code, chaps[i++].c));
+  return jours;
+}
+// Version « un peu d'Ancien et de Nouveau Testament chaque jour »
+function repartirMele(codes, n) {
+  const at = chapitresDe(codes.filter((c) => livreDe(c)?.groupe === 'at')), nt = chapitresDe(codes.filter((c) => livreDe(c)?.groupe !== 'at'));
+  if (!at.length || !nt.length) return repartir(chapitresDe(codes), n);
+  const a = repartir(at, n), b = repartir(nt, n);
+  return a.map((j, k) => [...j, ...(b[k] ?? [])]);
+}
+const minutesLecture = (jour) => Math.max(1, Math.round(jour.reduce((s, k) => { const [code, c] = k.split('.'); return s + versetsDe(code, +c); }, 0) * 25 / 200));
+const nomChap = (k) => { const [code, c] = k.split('.'); return `${livreDe(code)?.nom ?? code} ${c}`; };
+const resumeJour = (jour) => {
+  if (!jour?.length) return 'Repos';
+  const [d, f] = [jour[0], jour[jour.length - 1]]; const [cd, nd] = d.split('.'), [cf, nf] = f.split('.');
+  if (jour.length === 1) return nomChap(d);
+  if (cd === cf) return `${livreDe(cd)?.nom ?? cd} ${nd}–${nf}`;
+  return jour.length > 3 ? `${nomChap(d)} → ${nomChap(f)}` : jour.map(nomChap).join(', ');
+};
+function etatPlan(p) {
+  const n = p.jours.length; const auj = Math.min(n, Math.max(1, ecartJours(p.debut, jourISO()) + 1));
+  const fait = (j) => p.jours[j - 1].every((k) => p.lus[k]);
+  let retard = 0; for (let j = 1; j < auj; j++) if (!fait(j)) retard++;
+  const total = p.jours.flat().length, lus = p.jours.flat().filter((k) => p.lus[k]).length;
+  let serie = 0; for (let j = fait(auj) ? auj : auj - 1; j >= 1; j--) { if (!p.jours[j - 1].length) continue; if (!fait(j)) break; serie++; }
+  const premierAFaire = (() => { for (let j = 1; j <= n; j++) if (!fait(j)) return j; return null; })();
+  return { n, auj, retard, total, lus, pct: total ? (lus && lus / total < 0.1 ? Math.round((lus / total) * 1000) / 10 : Math.round((lus / total) * 100)) : 0, serie, fait, premierAFaire, fini: lus === total, avance: ecartJours(p.debut, jourISO()) < 0 };
+}
+
+async function pagePlan(rest) {
+  if (rest[0] === 'nouveau') return assistantPlan();
+  const p = planActif();
+  if (!p) return accueilPlan();
+  const e = etatPlan(p); const jourVu = Math.min(e.n, Math.max(1, +rest[0] || (e.premierAFaire && e.premierAFaire < e.auj ? e.auj : e.auj)));
+  const jour = p.jours[jourVu - 1] ?? [];
+  const anneau = (pct) => `<svg class="anneau" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" class="fond"/><circle cx="60" cy="60" r="52" class="val" style="stroke-dasharray:${(pct / 100) * 326.7} 326.7"/></svg>`;
+  const dateJour = ajouterJours(p.debut, jourVu - 1);
+  app.innerHTML = `<div class="page plan">
+    <header class="plan-tete">
+      <div class="plan-anneau">${anneau(e.pct)}<div><b>${String(e.pct).replace(".", ",")} %</b><small>${e.lus}/${e.total} chap.</small></div></div>
+      <div class="plan-titre"><span class="surtitre">Mon plan de lecture</span><h1>${esc(p.titre)}</h1>
+        <p>${esc(PAR_V[p.version]?.nom ?? '')} · ${e.n} jours · ${e.serie ? `<span class="serie">🔥 ${e.serie} jour${e.serie > 1 ? 's' : ''} d’affilée</span>` : 'jusqu’au ' + dateFr(ajouterJours(p.debut, e.n - 1))}</p></div>
+    </header>
+    ${e.fini ? `<div class="plan-alerte fini"><b>Plan terminé. Gloire à Dieu !</b><span>Vous avez lu ${e.total} chapitres.</span><a class="btn btn-braise" href="#/plan/nouveau">Commencer un nouveau plan</a></div>` : ''}
+    ${!e.fini && e.retard ? `<div class="plan-alerte"><b>${e.retard} jour${e.retard > 1 ? 's' : ''} en retard</b><span>Pas de souci : reprenez où vous en êtes, ou étalez le reste sur les jours qui restent.</span>
+      <div class="plan-alerte-btns"><a class="btn" href="#/plan/${e.premierAFaire}">Reprendre au jour ${e.premierAFaire}</a><button class="btn" id="p-recalc">Recalculer la suite</button></div></div>` : ''}
+    <section class="plan-jour">
+      <div class="plan-jour-tete">
+        <a class="ico-btn" href="#/plan/${Math.max(1, jourVu - 1)}" aria-label="Jour précédent"${jourVu <= 1 ? ' aria-disabled="true" tabindex="-1"' : ''}>${ICO.g}</a>
+        <div><b>${jourVu === e.auj ? 'Aujourd’hui' : `Jour ${jourVu}`}</b><small>Jour ${jourVu} sur ${e.n} · ${dateFr(dateJour)}</small></div>
+        <a class="ico-btn" href="#/plan/${Math.min(e.n, jourVu + 1)}" aria-label="Jour suivant"${jourVu >= e.n ? ' aria-disabled="true" tabindex="-1"' : ''}>${ICO.d}</a>
+      </div>
+      <p class="plan-resume">${esc(resumeJour(jour))} <span>· environ ${minutesLecture(jour)} min</span></p>
+      <ul class="plan-chaps">${jour.map((k) => { const [code, c] = k.split('.'); return `<li class="${p.lus[k] ? 'lu' : ''}">
+        <button class="coche" data-coche="${k}" aria-pressed="${!!p.lus[k]}" aria-label="${p.lus[k] ? 'Lu' : 'Marquer comme lu'} : ${esc(nomChap(k))}"><svg viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9"/></svg></button>
+        <a href="#/bible/${p.version}/${code}/${c}" data-lire="${k}">${esc(nomChap(k))}<small>${versetsDe(code, +c)} versets</small></a></li>`; }).join('')}</ul>
+      ${jour.length ? `<div class="plan-actions">
+        <button class="btn btn-braise" id="p-lire">${jour.every((k) => p.lus[k]) ? 'Relire' : jour.some((k) => p.lus[k]) ? 'Continuer la lecture' : 'Commencer la lecture'}</button>
+        <button class="btn bascule-audio" id="p-audio" aria-pressed="${!!p.audio}">${ICO.casque}<span>${p.audio ? 'Audio activé' : 'Audio'}</span></button></div>` : '<p class="plan-repos">Jour de repos.</p>'}
+    </section>
+    <section class="plan-semaine"><h2>Les jours suivants</h2>
+      <ol>${Array.from({ length: Math.min(7, e.n - jourVu) }, (_, i) => jourVu + i + 1).map((j) => `<li><a href="#/plan/${j}"><span class="num">${j}</span><span>${esc(resumeJour(p.jours[j - 1]))}<small>${dateFr(ajouterJours(p.debut, j - 1))}</small></span>${e.fait(j) ? '<i>✓</i>' : ''}</a></li>`).join('') || '<li class="vide">C’est le dernier jour du plan.</li>'}</ol>
+    </section>
+    <section class="plan-grille"><h2>Tout le plan</h2><div class="cases">${p.jours.map((_, k) => `<a href="#/plan/${k + 1}" class="${e.fait(k + 1) ? 'faite' : k + 1 < e.auj ? 'manquee' : ''}${k + 1 === e.auj ? ' auj' : ''}${k + 1 === jourVu ? ' vue' : ''}" aria-label="Jour ${k + 1}">${k + 1}</a>`).join('')}</div></section>
+    <section class="plan-reglages"><h2>Réglages du plan</h2>
+      <button class="ligne-menu" id="p-version"><span class="pastille-ico">§</span><span><b>Version</b><small>${esc(PAR_V[p.version]?.nom ?? '')}</small></span></button>
+      <a class="ligne-menu" href="#/plan/nouveau"><span class="pastille-ico">+</span><span><b>Nouveau plan</b><small>Remplace le plan actuel</small></span></a>
+      <button class="ligne-menu danger" id="p-suppr"><span class="pastille-ico">×</span><span><b>Arrêter ce plan</b><small>Efface la progression sur cet appareil</small></span></button>
+      <p class="note-locale">Votre plan est gardé sur cet appareil. Avec les comptes, il vous suivra partout.</p>
+    </section>
+  </div>`;
+  $$('[data-coche]').forEach((b) => (b.onclick = () => { const k = b.dataset.coche; const q = planActif(); if (q.lus[k]) delete q.lus[k]; else q.lus[k] = jourISO(); sauverPlan(q); pagePlan([String(jourVu)]); }));
+  $$('[data-lire]').forEach((a) => (a.onclick = () => { sessionStorage.setItem('umb-plan-jour', jourVu); }));
+  $('#p-lire') && ($('#p-lire').onclick = () => { const k = jour.find((x) => !p.lus[x]) ?? jour[0]; const [code, c] = k.split('.'); sessionStorage.setItem('umb-plan-jour', jourVu); if (p.audio) sessionStorage.setItem('umb-plan-audio', '1'); aller(`#/bible/${p.version}/${code}/${c}`); });
+  $('#p-audio') && ($('#p-audio').onclick = () => { const q = planActif(); q.audio = !q.audio; sauverPlan(q); toast(q.audio ? 'L’audio accompagnera votre lecture' : 'Audio désactivé'); pagePlan([String(jourVu)]); });
+  $('#p-recalc') && ($('#p-recalc').onclick = () => {
+    const q = planActif(); const restants = q.jours.flat().filter((k) => !q.lus[k]); const nbJours = Math.max(1, e.n - e.auj + 1);
+    const faits = q.jours.slice(0, e.auj - 1).map((j) => j.filter((k) => q.lus[k]));
+    const ch = restants.map((k) => { const [code, c] = k.split('.'); return { code, c: +c }; });
+    q.jours = [...faits, ...repartir(ch, nbJours)]; sauverPlan(q); toast('La suite du plan est recalculée'); pagePlan([String(e.auj)]);
+  });
+  $('#p-version').onclick = () => choisirVersionPlan((v) => { const q = planActif(); q.version = v; sauverPlan(q); pagePlan([String(jourVu)]); });
+  $('#p-suppr').onclick = () => {
+    const f = ouvrirFeuille(`<div class="feuille-tete"><h2>Arrêter ce plan ?</h2><button class="ico-btn" id="s-x" aria-label="Fermer">${ICO.x}</button></div>
+      <div class="feuille-corps"><p>La progression de « ${esc(p.titre)} » sera effacée de cet appareil. Cette action ne peut pas être annulée.</p>
+      <div class="plan-actions"><button class="btn" id="s-non">Garder mon plan</button><button class="btn btn-danger" id="s-oui">Arrêter le plan</button></div></div>`);
+    $('#s-x', f).onclick = $('#s-non', f).onclick = fermerFeuille;
+    $('#s-oui', f).onclick = () => { sauverPlan(null); fermerFeuille(); toast('Plan arrêté'); aller('#/plan'); };
+  };
+}
+function accueilPlan() {
+  app.innerHTML = `<div class="page plan plan-vide">
+    <span class="surtitre">Plan de lecture</span>
+    <h1 class="h2">Lisez toute la Bible, <span class="or">à votre rythme.</span></h1>
+    <p class="chapo">Choisissez ce que vous voulez lire, en combien de temps et dans quelle version. Chaque jour, votre lecture vous attend, avec l’audio si vous le souhaitez.</p>
+    <a class="btn btn-braise grand-btn" href="#/plan/nouveau">Créer mon plan</a>
+    <ul class="plan-atouts"><li><b>Sur mesure</b><span>De 30 jours à 1 an, toute la Bible ou quelques livres.</span></li><li><b>Équilibré</b><span>Des portions de même longueur, calculées verset par verset.</span></li><li><b>Avec l’audio</b><span>Écoutez la lecture du jour en même temps.</span></li><li><b>Bienveillant</b><span>Un retard ? Le plan se recalcule en un geste.</span></li></ul>
+  </div>`;
+}
+function choisirVersionPlan(choisir) {
+  const liste = VERSIONS.filter((v) => !v.original && !v.direct);
+  const f = ouvrirFeuille(`<div class="feuille-tete"><h2>Version du plan</h2><button class="ico-btn" id="vp-x" aria-label="Fermer">${ICO.x}</button></div>
+    <div class="feuille-corps menu-plus">${liste.map((v) => `<button class="ligne-menu" data-vp="${v.id}"><span class="pastille-ico">${esc(v.court)}</span><span><b>${esc(v.nom)}</b><small>${esc(v.famille)} · ${v.annee} · ${Object.keys(v.livres).length} livres</small></span></button>`).join('')}
+    ${PAR_V.bds ? '<p class="note-locale">La Bible du Semeur rejoindra les plans dès l’accord de Biblica.</p>' : ''}</div>`);
+  $('#vp-x', f).onclick = fermerFeuille;
+  $$('[data-vp]', f).forEach((b) => (b.onclick = () => { fermerFeuille(); choisir(b.dataset.vp); }));
+}
+
+// Assistant : objectif → durée → version → audio
+function assistantPlan() {
+  const brouillon = { etape: 1, objectif: null, livres: [], jours: 365, fin: null, mele: true, version: PAR_V[pref.v] && !PAR_V[pref.v].direct && !PAR_V[pref.v].original ? pref.v : 'lsg', audio: false, debut: jourISO() };
+  const codes = () => (brouillon.objectif === 'choix' ? brouillon.livres : OBJECTIFS.find((o) => o.id === brouillon.objectif)?.livres() ?? []);
+  const versionsOk = () => VERSIONS.filter((v) => !v.original && !v.direct && codes().every((c) => v.livres[c]));
+  const portions = () => (brouillon.mele && brouillon.objectif === 'bible' ? repartirMele(codes(), brouillon.jours) : repartir(chapitresDe(codes()), brouillon.jours));
+  const dessiner = () => {
+    const b = brouillon; const nbChap = chapitresDe(codes()).length;
+    const parJour = nbChap ? (nbChap / b.jours) : 0;
+    const etapes = ['Objectif', 'Durée', 'Version', 'Audio'];
+    let corps = '';
+    if (b.etape === 1) corps = `<h1>Que voulez-vous lire ?</h1>
+      <div class="choix-grille">${OBJECTIFS.map((o) => `<button class="choix-carte${b.objectif === o.id ? ' actif' : ''}" data-obj="${o.id}"><span class="ico">${o.ico}</span><b>${o.titre}</b><small>${o.sous}</small></button>`).join('')}</div>
+      ${b.objectif === 'choix' ? `<div class="livres-choix">${['at', 'nt'].map((g) => `<h3>${g === 'at' ? 'Ancien Testament' : 'Nouveau Testament'}</h3><div>${LIVRES.filter((l) => l.groupe === g).map((l) => `<button data-livre="${l.code}" aria-pressed="${b.livres.includes(l.code)}">${esc(l.nom)}</button>`).join('')}</div>`).join('')}</div>` : ''}`;
+    if (b.etape === 2) corps = `<h1>En combien de temps ?</h1>
+      <div class="choix-grille duree">${DUREES.map(([j, t]) => `<button class="choix-carte${b.jours === j && !b.fin ? ' actif' : ''}" data-jours="${j}"><b>${t}</b><small>${nbChap ? `${(nbChap / j < 1 ? (nbChap / j).toFixed(1) : Math.round((nbChap / j) * 10) / 10).toString().replace('.', ',')} chap./jour` : ''}</small></button>`).join('')}</div>
+      <label class="champ-date"><span>Ou choisissez une date de fin</span><input type="date" id="w-fin" min="${ajouterJours(b.debut, 6)}" value="${b.fin ?? ''}"></label>
+      <label class="champ-date"><span>Date de début</span><input type="date" id="w-debut" value="${b.debut}"></label>
+      ${b.objectif === 'bible' ? `<label class="interrupteur"><input type="checkbox" id="w-mele" ${b.mele ? 'checked' : ''}><span><b>Un peu d’Ancien et de Nouveau Testament chaque jour</b><small>Sinon, la Bible se lit dans l’ordre, de la Genèse à l’Apocalypse.</small></span></label>` : ''}
+      <p class="estimation">≈ <b>${minutesLecture(portions()[0] ?? [])} min</b> de lecture par jour · ${nbChap} chapitres en ${b.jours} jours</p>`;
+    if (b.etape === 3) corps = `<h1>Dans quelle version ?</h1>
+      <div class="menu-plus">${versionsOk().map((v) => `<button class="ligne-menu${b.version === v.id ? ' choisie' : ''}" data-ver="${v.id}"><span class="pastille-ico">${esc(v.court)}</span><span><b>${esc(v.nom)}</b><small>${esc(v.famille)} · ${v.annee}</small></span></button>`).join('')}</div>
+      ${PAR_V.bds ? '<p class="note-locale">La Bible du Semeur rejoindra les plans dès l’accord de Biblica.</p>' : ''}`;
+    if (b.etape === 4) {
+      const avecAudio = codes().filter((c) => (AUDIOS ?? []).some((a) => a.livres[c])).length;
+      corps = `<h1>Voulez-vous écouter en même temps ?</h1>
+      <div class="choix-grille duree"><button class="choix-carte${b.audio ? ' actif' : ''}" data-audio="1"><span class="ico">🎧</span><b>Oui, avec l’audio</b><small>La lecture du jour démarre toute seule</small></button><button class="choix-carte${!b.audio ? ' actif' : ''}" data-audio="0"><span class="ico">📖</span><b>Non, je lis</b><small>Vous pourrez l’activer plus tard</small></button></div>
+      ${AUDIOS && avecAudio < codes().length ? `<p class="note-locale">L’audio existe aujourd’hui pour ${avecAudio} des ${codes().length} livres choisis (le Nouveau Testament en Segond). D’autres lectures arrivent.</p>` : ''}
+      <div class="recap"><h3>Votre plan</h3><p><b>${esc(titrePlan())}</b><br>${b.jours} jours, du ${dateFr(b.debut)} au ${dateFr(ajouterJours(b.debut, b.jours - 1))}<br>${esc(PAR_V[b.version]?.nom ?? '')} · environ ${minutesLecture(portions()[0] ?? [])} min par jour</p></div>`;
+    }
+    const peutSuivre = b.etape === 1 ? codes().length > 0 : b.etape === 3 ? versionsOk().some((v) => v.id === b.version) : true;
+    app.innerHTML = `<div class="page plan assistant">
+      <div class="assistant-tete"><button class="ico-btn" id="w-retour" aria-label="${b.etape === 1 ? 'Annuler' : 'Étape précédente'}">${b.etape === 1 ? ICO.x : ICO.g}</button>
+        <ol class="etapes-points">${etapes.map((t, i) => `<li class="${i + 1 < b.etape ? 'faite' : i + 1 === b.etape ? 'en-cours' : ''}"><span>${t}</span></li>`).join('')}</ol></div>
+      <div class="assistant-corps">${corps}</div>
+      <div class="assistant-pied"><button class="btn btn-braise" id="w-suivant" ${peutSuivre ? '' : 'disabled'}>${b.etape === 4 ? 'Créer mon plan' : 'Continuer'}</button></div>
+    </div>`;
+    $('#w-retour').onclick = () => { if (b.etape === 1) history.length > 1 ? history.back() : aller('#/plan'); else { b.etape--; dessiner(); } };
+    $('#w-suivant').onclick = () => {
+      if (b.etape < 4) { if (b.etape === 2 && !versionsOk().some((v) => v.id === b.version)) b.version = versionsOk()[0]?.id ?? 'lsg'; b.etape++; dessiner(); window.scrollTo(0, 0); return; }
+      const plan = { titre: titrePlan(), objectif: b.objectif, livres: codes(), debut: b.debut, version: b.version, audio: b.audio, jours: portions(), lus: {}, cree: jourISO() };
+      sauverPlan(plan); toast('Votre plan est prêt'); aller('#/plan');
+    };
+    $$('[data-obj]').forEach((x) => (x.onclick = () => { b.objectif = x.dataset.obj; dessiner(); }));
+    $$('[data-livre]').forEach((x) => (x.onclick = () => { const c = x.dataset.livre; b.livres = b.livres.includes(c) ? b.livres.filter((y) => y !== c) : LIVRES.map((l) => l.code).filter((y) => y === c || b.livres.includes(y)); dessiner(); }));
+    $$('[data-jours]').forEach((x) => (x.onclick = () => { b.jours = +x.dataset.jours; b.fin = null; dessiner(); }));
+    $('#w-fin') && ($('#w-fin').onchange = (ev) => { if (!ev.target.value) return; b.fin = ev.target.value; b.jours = Math.max(7, ecartJours(b.debut, b.fin) + 1); dessiner(); });
+    $('#w-debut') && ($('#w-debut').onchange = (ev) => { if (!ev.target.value) return; b.debut = ev.target.value; if (b.fin) b.jours = Math.max(7, ecartJours(b.debut, b.fin) + 1); dessiner(); });
+    $('#w-mele') && ($('#w-mele').onchange = (ev) => { b.mele = ev.target.checked; dessiner(); });
+    $$('[data-ver]').forEach((x) => (x.onclick = () => { b.version = x.dataset.ver; dessiner(); }));
+    $$('[data-audio]').forEach((x) => (x.onclick = () => { b.audio = x.dataset.audio === '1'; dessiner(); }));
+  };
+  const titrePlan = () => { const o = OBJECTIFS.find((x) => x.id === brouillon.objectif); if (brouillon.objectif !== 'choix') return `${o?.titre ?? 'Plan'} en ${DUREES.find(([j]) => j === brouillon.jours)?.[1] ?? brouillon.jours + ' jours'}`; const l = brouillon.livres; return l.length === 1 ? `${livreDe(l[0]).nom} en ${brouillon.jours} jours` : `${l.length} livres en ${brouillon.jours} jours`; };
+  audiosFR().then(() => { if (brouillon.etape === 4) dessiner(); });
+  dessiner();
+}
+
+// Dans le lecteur : un bandeau quand le chapitre fait partie du plan
+function bandeauPlan() {
+  $('.bandeau-plan')?.remove();
+  const p = planActif(); if (!p || !LEC) return;
+  const k = cleChap(LEC.code, LEC.c);
+  const idx = p.jours.findIndex((j) => j.includes(k)); if (idx < 0) return;
+  const jour = p.jours[idx]; const pos = jour.indexOf(k); const suivant = jour.slice(pos + 1).find((x) => !p.lus[x]) ?? jour[pos + 1];
+  const b = document.createElement('div'); b.className = 'bandeau-plan';
+  const dessiner = () => {
+    const lu = !!planActif().lus[k];
+    b.innerHTML = `<a href="#/plan/${idx + 1}" class="bp-info"><small>Plan · jour ${idx + 1}</small><b>Chapitre ${pos + 1} sur ${jour.length}</b></a>
+      <button class="btn ${lu ? '' : 'btn-braise'}" id="bp-lu">${lu ? '✓ Lu' : 'J’ai lu ce chapitre'}</button>`;
+    $('#bp-lu', b).onclick = () => {
+      const q = planActif(); if (q.lus[k]) delete q.lus[k]; else q.lus[k] = jourISO(); sauverPlan(q);
+      if (q.lus[k] && suivant) { const [code, c] = suivant.split('.'); toast('Chapitre lu'); aller(`#/bible/${LEC.v}/${code}/${c}`); }
+      else if (q.lus[k] && jour.every((x) => q.lus[x])) { toast('Lecture du jour terminée'); aller(`#/plan/${idx + 1}`); }
+      else dessiner();
+    };
+  };
+  dessiner();
+  $('.page-texte')?.append(b);
+  if (sessionStorage.getItem('umb-plan-audio') && p.audio) { sessionStorage.removeItem('umb-plan-audio'); audiosFR().then(() => { const ok = audiosPour(LEC.code, LEC.c).some((r) => r.bible_ids?.includes(YV_ID[LEC.v])); if (ok) ecouter(LEC.code, LEC.c, {}); else toast(`Pas encore d’audio de la ${PAR_V[LEC.v]?.nom ?? 'version'} pour ce livre`); }); }
+}
+
+function cartePlanAccueil() {
+  const p = planActif(); const c = document.createElement('a'); c.className = 'carte-plan-accueil';
+  if (p) { const e = etatPlan(p); const j = e.premierAFaire && e.premierAFaire < e.auj ? e.premierAFaire : e.auj; c.href = '#/plan';
+    c.innerHTML = `<span class="cpa-ico">${Math.round(e.pct)}%</span><span><small>Mon plan · jour ${j} sur ${e.n}</small><b>${esc(resumeJour(p.jours[j - 1]))}</b></span><i>${e.fini ? 'Terminé' : 'Lire'}</i>`; }
+  else { c.href = '#/plan/nouveau'; c.innerHTML = '<span class="cpa-ico">✦</span><span><small>Plan de lecture</small><b>Lisez la Bible à votre rythme</b></span><i>Créer</i>'; }
+  $('.heros')?.after(c);
 }
