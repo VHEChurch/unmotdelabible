@@ -2,7 +2,7 @@
 // Rend le site installable et lisible hors connexion pour les Bibles libres déjà ouvertes.
 // Rien de ce qui vient d'un autre site n'est gardé : la Bible du Semeur et l'audio YouVersion
 // sont toujours demandés en direct (exigence de Biblica et de YouVersion).
-const VERSION = 'umb-2026-12-20b';
+const VERSION = 'umb-2026-12-20f';
 const COQUILLE = [
   './', 'index.html', 'manifest.webmanifest', 'config.json',
   'js/morph.js?v=3',

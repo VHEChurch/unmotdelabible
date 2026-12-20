@@ -1003,3 +1003,39 @@ body.en-meditation .onglets, body.en-meditation #ecoute { display: none !importa
 .choix-carte:hover { border-color: rgba(232,70,26,.35); }
 .choix-carte.actif { border-color: transparent; background: linear-gradient(var(--blanc), var(--blanc)) padding-box, var(--degrade) border-box; border: 1.5px solid transparent; box-shadow: 0 16px 36px -22px rgba(232,70,26,.55); }
 .choix-grille:has(.choix-carte > .ico) { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
+/* Thèmes de méditation */
+.med-themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr)); gap: 14px; }
+.med-theme-carte { position: relative; display: flex; flex-direction: column; gap: 4px; padding: 20px 18px 18px; border-radius: 22px; background: var(--blanc); border: 1px solid var(--filet); box-shadow: var(--ombre-1); text-decoration: none; color: var(--encre); overflow: hidden; transition: transform .25s, box-shadow .25s, border-color .25s; }
+.med-theme-carte::after { content: ''; position: absolute; right: -40px; top: -40px; width: 130px; height: 130px; border-radius: 50%; background: radial-gradient(circle, rgba(244,190,79,.22), transparent 70%); pointer-events: none; }
+.med-theme-carte:hover { transform: translateY(-3px); box-shadow: var(--ombre); border-color: rgba(232,70,26,.25); }
+.med-theme-ill { width: 76px; height: 76px; border-radius: 22px; display: grid; place-items: center; margin-bottom: 12px; color: var(--encre); background: linear-gradient(140deg, rgba(255,91,46,.08), rgba(244,190,79,.2)); border: 1px solid rgba(232,70,26,.1); }
+.ic.dessin { stroke-width: 2; }
+.med-theme-carte b { font-size: 1.05rem; line-height: 1.25; }
+.med-theme-carte small { color: var(--texte-2); font-size: .86rem; line-height: 1.4; }
+.med-theme-carte em { margin-top: 10px; font-style: normal; font-size: .74rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--braise-f); }
+.med-theme-tete { display: flex; align-items: center; gap: 22px; margin: 6px 0 28px; }
+.med-theme-tete .med-theme-ill { width: 104px; height: 104px; border-radius: 28px; margin: 0; flex: none; }
+.med-theme-tete .h2 { margin-top: 6px; }
+.med-theme-tete p { margin: 8px 0 0; color: var(--texte-2); }
+.med-passages { display: grid; gap: 12px; }
+.med-passage { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 18px 18px 18px 20px; border-radius: 18px; background: var(--blanc); border: 1px solid var(--filet); text-decoration: none; color: var(--encre); transition: border-color .2s, box-shadow .2s, transform .2s; }
+.med-passage:hover { border-color: rgba(232,70,26,.35); box-shadow: var(--ombre-1); transform: translateY(-1px); }
+.med-num { font-family: var(--titre); font-size: 1.5rem; line-height: 1; background: var(--degrade-txt); -webkit-background-clip: text; background-clip: text; color: transparent; padding: .1em 0; }
+.med-p-corps { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.med-p-corps b { font-size: .98rem; }
+.med-p-texte { font-family: var(--serif); color: var(--texte-2); line-height: 1.5; font-size: .98rem; }
+.med-p-go { font-size: .82rem; font-weight: 800; color: #fff; background: var(--braise); padding: 10px 14px; border-radius: 999px; white-space: nowrap; }
+@media (max-width: 600px) {
+  .med-themes { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .med-theme-carte { padding: 16px 14px; border-radius: 18px; }
+  .med-theme-ill { width: 62px; height: 62px; border-radius: 18px; margin-bottom: 8px; }
+  .med-theme-ill .dessin { width: 40px; height: 40px; }
+  .med-theme-carte b { font-size: .96rem; } .med-theme-carte small { font-size: .8rem; }
+  .med-theme-tete { gap: 16px; } .med-theme-tete .med-theme-ill { width: 78px; height: 78px; }
+  .med-theme-tete .med-theme-ill .dessin { width: 52px; height: 52px; }
+  .med-passage { grid-template-columns: auto minmax(0, 1fr); padding: 16px; }
+  .med-p-go { grid-column: 2; justify-self: start; padding: 9px 14px; }
+}
+@media (max-width: 600px) { .med-num { align-self: start; padding-top: .05em; } }
+.med-h { flex-wrap: wrap; row-gap: 4px; }
+@media (max-width: 600px) { .med-h small { flex-basis: 100%; } }

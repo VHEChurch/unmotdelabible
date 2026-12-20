@@ -1483,6 +1483,7 @@ const dureeTxt = (s) => (s < 60 ? `${Math.round(s)} s` : `${Math.round(s / 60)} 
 
 async function pageMeditation(rest) {
   if (rest[0] === 'carnet') return rest[1] ? pageEntreeCarnet(rest[1]) : pageCarnet();
+  if (rest[0] === 'theme') return pageThemeMed(rest[1]);
   if (rest.length >= 4) return preparerMeditation(rest);
   const l = carnet();
   app.innerHTML = `<div class="page med-accueil">
@@ -1490,8 +1491,8 @@ async function pageMeditation(rest) {
     <h1 class="h2">Méditer, c’est <span class="or">laisser un verset descendre.</span></h1>
     <p class="chapo">Un passage au centre, le reste qui s’efface, une musique douce. Sept étapes pour lire, s’arrêter sur un mot, se poser les bonnes questions, puis répondre à Dieu. Vos notes et vos prières enregistrées restent sur cet appareil.</p>
     <ol class="med-etapes">${MED_ETAPES.map((e, i) => `<li><span>${i + 1}</span><b>${e.titre}</b></li>`).join('')}</ol>
-    <h2 class="med-h">Choisir un passage</h2>
-    <div class="med-sugg">${MED_SUGG.map(([code, c, vs, t]) => `<a class="med-carte" href="${lienMed(versionMed(pref.v, code), code, c, vs)}"><small>${esc(t)}</small><b>${esc(refTxt(code, c, vs))}</b><span>Méditer →</span></a>`).join('')}</div>
+    <h2 class="med-h">Choisir un thème <small>${MED_THEMES.length} thèmes · ${MED_THEMES.reduce((x, t) => x + t.passages.length, 0)} passages</small></h2>
+    <div class="med-themes">${MED_THEMES.map((t) => `<a class="med-theme-carte" href="#/meditation/theme/${t.id}"><span class="med-theme-ill">${dessin(t.ico)}</span><b>${esc(t.titre)}</b><small>${esc(t.sous)}</small><em>${t.passages.length} passages</em></a>`).join('')}</div>
     <p class="med-astuce">Ou dans la Bible : touchez un ou plusieurs versets, puis <b>Méditer</b>.</p>
     <h2 class="med-h">Mon carnet <small>${l.length ? `${l.length} méditation${l.length > 1 ? 's' : ''}` : ''}</small></h2>
     ${l.length ? `<div class="med-liste">${l.slice(0, 6).map(ligneCarnet).join('')}</div>${l.length > 6 ? '<a class="lien-fleche" href="#/meditation/carnet">Tout le carnet →</a>' : ''}` : '<p class="med-vide">Vos méditations apparaîtront ici.</p>'}
@@ -1755,4 +1756,67 @@ function lancerMeditation({ v, code, c, vs, texte, avant, apres, minutes, musiqu
   E('#md-tiroir-x').onclick = () => (E('#md-tiroir').hidden = true);
   el.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') E('#md-x').click(); if (ev.key === ' ' && ev.target.tagName !== 'TEXTAREA') { ev.preventDefault(); E('#md-pause').click(); } });
   el.tabIndex = -1; el.focus();
+}
+
+// ---------- Thèmes de méditation ----------
+// Chaque passage : 'LIVRE chap.v' ou 'LIVRE chap.v1-v2' (numérotation Louis Segond 1910).
+const MED_THEMES = [
+  { id: 'paix', titre: 'La paix', sous: 'Quand le cœur s’agite', ico: 'colombe', passages: ['JHN 14.27', 'PHP 4.6-7', 'ISA 26.3', 'PSA 4.9', 'JHN 16.33', 'COL 3.15', 'ROM 5.1', 'NUM 6.24-26', '2TH 3.16'] },
+  { id: 'berger', titre: 'Le bon berger', sous: 'Être conduit et gardé', ico: 'houlette', passages: ['PSA 23.1-3', 'PSA 23.4-6', 'JHN 10.11', 'JHN 10.14-15', 'JHN 10.27-28', 'ISA 40.11', 'EZK 34.15-16', '1PE 2.25', 'LUK 15.4-6'] },
+  { id: 'repos', titre: 'Le repos', sous: 'Déposer ses fardeaux', ico: 'lune', passages: ['MAT 11.28-30', 'PSA 62.2-3', 'EXO 33.14', 'PSA 127.2', 'HEB 4.9-10', 'ISA 30.15', 'MRK 6.31', 'PSA 116.7', 'JER 6.16'] },
+  { id: 'force', titre: 'La force', sous: 'Quand on n’en peut plus', ico: 'aigle', passages: ['ISA 40.29-31', 'PHP 4.13', '2CO 12.9-10', 'NEH 8.10', 'PSA 46.2-3', 'JOS 1.9', 'EPH 6.10', 'PSA 18.33-34', 'HAB 3.19'] },
+  { id: 'guerison', titre: 'La guérison', sous: 'Le corps et l’âme restaurés', ico: 'guerison', passages: ['ISA 53.4-5', 'EXO 15.26', 'PSA 103.2-5', 'JER 17.14', 'JAS 5.14-15', '1PE 2.24', 'PSA 107.20', 'MAT 8.16-17', 'JER 30.17'] },
+  { id: 'miracles', titre: 'Les miracles de Jésus', sous: 'Rien n’est impossible', ico: 'barque', passages: ['JHN 2.7-11', 'MRK 4.39-41', 'JHN 6.11-13', 'MRK 10.51-52', 'JHN 11.43-44', 'MAT 14.29-31', 'MRK 5.34', 'LUK 5.12-13', 'LUK 7.14-15'] },
+  { id: 'amour', titre: 'L’amour de Dieu', sous: 'Aimé sans condition', ico: 'coeur', passages: ['JHN 3.16', 'ROM 5.8', '1JN 4.9-10', 'ROM 8.38-39', 'JER 31.3', 'EPH 3.17-19', 'ZEP 3.17', '1JN 3.1', '1CO 13.4-7'] },
+  { id: 'foi', titre: 'La foi', sous: 'Croire sans voir', ico: 'graine', passages: ['HEB 11.1', 'HEB 11.6', 'MRK 11.22-24', 'ROM 10.17', 'MAT 17.20', 'GAL 2.20', 'EPH 2.8', '2CO 5.7', 'MRK 9.23'] },
+  { id: 'peur', titre: 'Vaincre la peur', sous: 'Anxiété, inquiétude, crainte', ico: 'bouclier', passages: ['ISA 41.10', '2TI 1.7', 'PSA 27.1', '1PE 5.7', 'PSA 56.4-5', 'JHN 14.1', 'MAT 6.34', 'PSA 34.5', 'ISA 43.1-2'] },
+  { id: 'pardon', titre: 'Le pardon', sous: 'Recevoir et donner', ico: 'chaine', passages: ['1JN 1.9', 'PSA 103.10-12', 'ISA 1.18', 'EPH 4.32', 'COL 3.13', 'MIC 7.18-19', 'LUK 15.20', 'PSA 32.1-2', 'MAT 6.14-15'] },
+  { id: 'provision', titre: 'La provision', sous: 'Dieu pourvoit', ico: 'pain', passages: ['PHP 4.19', 'MAT 6.31-33', 'PSA 37.25', 'MAL 3.10', '2CO 9.8', 'PSA 34.11', 'LUK 12.24', 'GEN 22.14', 'DEU 8.18'] },
+  { id: 'sagesse', titre: 'La sagesse', sous: 'Pour bien décider', ico: 'lampe', passages: ['JAS 1.5', 'PRO 3.5-6', 'PSA 32.8', 'PRO 16.3', 'ISA 30.21', 'PSA 119.105', 'PRO 2.6', 'COL 3.16', 'PRO 4.7'] },
+  { id: 'esprit', titre: 'Le Saint-Esprit', sous: 'Sa présence en nous', ico: 'flamme', passages: ['ACT 1.8', 'JHN 14.26', 'ROM 8.26', 'GAL 5.22-23', 'EZK 36.26-27', 'JHN 16.13', 'ACT 2.4', 'ROM 8.14-16', 'ZEC 4.6'] },
+  { id: 'priere', titre: 'La prière', sous: 'Parler avec le Père', ico: 'encens', passages: ['MAT 6.6', 'JER 33.3', '1TH 5.16-18', 'MAT 7.7-8', 'JHN 15.7', '1JN 5.14-15', 'PSA 145.18', 'LUK 18.1', 'HEB 4.16'] },
+  { id: 'identite', titre: 'Mon identité en Christ', sous: 'Qui je suis pour lui', ico: 'couronne', passages: ['2CO 5.17', 'EPH 2.10', '1PE 2.9', 'ROM 8.1', 'JHN 1.12', 'PSA 139.14', 'ROM 8.17', 'COL 3.3', 'JHN 15.15'] },
+  { id: 'esperance', titre: 'L’espérance', sous: 'Un avenir et un espoir', ico: 'ancre', passages: ['JER 29.11', 'ROM 15.13', 'LAM 3.22-23', 'HEB 6.19', 'ROM 8.28', 'REV 21.4', 'PSA 42.12', 'ISA 40.31', '1PE 1.3'] },
+  { id: 'famille', titre: 'La famille', sous: 'Bâtir sur le roc', ico: 'maison', passages: ['JOS 24.15', 'PSA 127.1', 'EPH 5.25', 'PRO 22.6', 'ACT 16.31', 'PSA 128.3-4', 'COL 3.18-21', 'DEU 6.6-7', 'MAT 7.24-25'] },
+];
+// Illustrations des thèmes (grille 48, même trait que les icônes de la marque)
+const MED_DESSINS = {
+  colombe: '<path d="M8 27c6 1 11-1 15-6 2-3 5-5 9-5 3 0 5 2 6 3l3 1-3 1c0 6-5 12-13 13-6 1-12-1-17-7z"/><path class="a" d="M22 21c-2-5-1-10 3-14 2 5 2 10-1 14M28 17c0-3 2-6 5-7"/><circle cx="34.5" cy="18.5" r=".6"/><path class="a" d="M10 38c4 2 9 3 14 2"/>',
+  houlette: '<path d="M12 44V14a6 6 0 1 1 12 0v2"/><path class="a" d="M24.5 35a4 4 0 0 1 1.5-7.5 4.5 4.5 0 0 1 8-2 4 4 0 0 1 6.5 3.5 3.5 3.5 0 0 1-1.5 6z"/><path d="M40 27.5c2.2-.3 4 .9 4 2.8s-1.6 2.9-3.6 2.7M28.5 35v5M36.5 35v5M6 44h36"/>',
+  lune: '<path class="a" d="M30 8a14 14 0 1 0 10 22A12 12 0 0 1 30 8z"/><path d="M8 40h32M12 34h10M30 14l1 2 2 1-2 1-1 2-1-2-2-1 2-1z"/>',
+  aigle: '<path d="M4 41l12-15 8 8 6-7 14 14"/><path class="a" d="M12 17c3-3.5 7-4.5 12-1.5 5-3 9-2 12 1.5M24 15.5v2"/><circle cx="37" cy="9" r="2.6"/>',
+  guerison: '<path class="a" d="M24 40S9 31 9 19a8 8 0 0 1 15-4 8 8 0 0 1 15 4c0 12-15 21-15 21z"/><path d="M24 20v10M19 25h10"/>',
+  barque: '<path d="M8 28h32l-5 8H13z"/><path d="M24 28V9l11 15H24"/><path class="a" d="M4 41c3-2 6-2 9 0s6 2 9 0 6-2 9 0 6 2 9 0"/><path class="a" d="M8 14c2-1 4-1 6 0"/>',
+  coeur: '<path class="a" d="M24 31S12.5 24.5 12.5 16.5A5.8 5.8 0 0 1 24 13.6a5.8 5.8 0 0 1 11.5 2.9C35.5 24.5 24 31 24 31z"/><path d="M5 33c4.5-.5 9 1.2 12.5 4.5H24M43 33c-4.5-.5-9 1.2-12.5 4.5H24M8 41h32"/>',
+  graine: '<path d="M24 42V24"/><path class="a" d="M24 26c0-7-5-12-13-12 0 7 5 12 13 12zM24 30c0-6 4-10 11-10 0 6-4 10-11 10z"/><path d="M14 42h20"/><circle cx="24" cy="9" r="1.6"/>',
+  bouclier: '<path d="M24 6l14 5v11c0 9-6 16-14 20-8-4-14-11-14-20V11z"/><path class="a" d="M17 24l5 5 9-10"/>',
+  chaine: '<path d="M14 26l-4 4a6 6 0 0 0 8 8l4-4M20 20l4-4a6 6 0 0 1 8 8l-4 4"/><path class="a" d="M22 26l4-4M8 14l3 3M14 8l2 4M37 34l-3-3M33 40l-2-4"/>',
+  pain: '<path d="M8 28c0-7 7-12 16-12s16 5 16 12v4c0 2-2 4-4 4H12c-2 0-4-2-4-4z"/><path class="a" d="M17 21l3 4M24 19l2 5M31 21l1 4"/><path d="M14 40h20"/>',
+  lampe: '<path d="M8 30c4 4 10 5 16 5h8c5 0 8-3 8-7l-6 2H14"/><path d="M14 30c-3 0-6-2-6-5"/><path class="a" d="M38 14c2 2 3 4 3 6a3 3 0 0 1-6 0c0-2 1-4 3-6z"/><path d="M38 23v5M18 40h14"/>',
+  flamme: '<path class="a" d="M24 6c6 6 11 11 11 19a11 11 0 0 1-22 0c0-5 3-8 5-10 0 4 2 6 4 6 0-5-1-9 2-15z"/><path d="M24 40a5 5 0 0 1-5-5c0-3 3-5 5-8 2 3 5 5 5 8a5 5 0 0 1-5 5z"/>',
+  encens: '<path d="M16 34h16l-2 8H18z"/><path d="M14 34h20"/><path class="a" d="M22 30c-3-3 3-5 0-8s3-5 0-8M28 30c-3-3 3-5 0-8s3-5 0-8"/>',
+  couronne: '<path d="M8 34l-2-18 10 8 8-12 8 12 10-8-2 18z"/><path d="M8 40h32"/><circle class="a" cx="24" cy="12" r="2"/><circle class="a" cx="6" cy="16" r="1.6"/><circle class="a" cx="42" cy="16" r="1.6"/>',
+  ancre: '<circle cx="24" cy="10" r="4"/><path d="M24 14v28M16 20h16"/><path class="a" d="M8 28c0 8 7 14 16 14s16-6 16-14M8 28l-3 3M8 28l3 3M40 28l-3 3M40 28l3 3"/>',
+  maison: '<path d="M8 22L24 8l16 14"/><path d="M12 19v21h24V19"/><path class="a" d="M20 40V30h8v10"/><path class="a" d="M24 23v-6M21 20h6"/>',
+};
+const dessin = (n, t = 48) => `<svg class="ic dessin" width="${t}" height="${t}" viewBox="0 0 48 48" aria-hidden="true">${MED_DESSINS[n] ?? ''}</svg>`;
+const lirePassage = (r) => { const m = r.match(/^(\w+) (\d+)\.(\d+)(?:-(\d+))?$/); return m ? { code: m[1], c: +m[2], a: +m[3], b: +(m[4] ?? m[3]) } : null; };
+async function texteDuPassage(v, p) {
+  const livre = await livreJSON(v, p.code, p.c).catch(() => null); const ch = livre?.[p.c - 1] ?? [];
+  const t = []; for (let k = p.a; k <= p.b; k++) if (ch[k - 1]) t.push(plat(ch[k - 1]));
+  return t.join(' ');
+}
+async function pageThemeMed(id) {
+  const th = MED_THEMES.find((x) => x.id === id); if (!th) return aller('#/meditation');
+  app.innerHTML = `<div class="page med-theme">
+    <a class="lien-retour" href="#/meditation">← Tous les thèmes</a>
+    <header class="med-theme-tete"><span class="med-theme-ill">${dessin(th.ico, 64)}</span><div><span class="surtitre">Méditer sur</span><h1 class="h2">${esc(th.titre)}</h1><p>${esc(th.sous)} · ${th.passages.length} passages</p></div></header>
+    <div class="med-passages">${th.passages.map((r, i) => { const p = lirePassage(r); const v = versionMed(pref.v, p.code); const vs = []; for (let k = p.a; k <= p.b; k++) vs.push(k);
+      return `<a class="med-passage" href="${lienMed(v, p.code, p.c, vs)}"><span class="med-num">${String(i + 1).padStart(2, '0')}</span><span class="med-p-corps"><b>${esc(refTxt(p.code, p.c, vs))}</b><span class="med-p-texte" data-p="${r}">…</span></span><span class="med-p-go">Méditer</span></a>`; }).join('')}</div>
+  </div>`;
+  for (const el of $$('.med-p-texte', app)) {
+    const p = lirePassage(el.dataset.p); const t = await texteDuPassage(versionMed(pref.v, p.code), p);
+    if (!el.isConnected) return;
+    el.textContent = t.length > 170 ? t.slice(0, 165).replace(/\s+\S*$/, '') + '…' : t;
+  }
 }
