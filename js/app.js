@@ -889,14 +889,17 @@ function brancherFiche(racine, n) {
 }
 async function ouvrirStrong(n, { focus, autres, forme } = {}) {
   const p = $('#panneau'); $('#voile').hidden = false; p.hidden = false;
+  const jeton = (p._jeton = (p._jeton ?? 0) + 1);
   const heb = n[0] === 'H';
   const autresBtns = (autres ?? []).filter((x) => x !== n);
   p.innerHTML = `<div class="p-tete"><span class="num">${n}</span><span class="langue">${heb ? 'Hébreu · Ancien Testament' : 'Grec · Nouveau Testament'}</span>
     <button id="p-x" aria-label="Fermer">${ICO.x}</button></div><div class="p-corps"><div class="chargement" style="padding:60px 0"></div></div>`;
   $('#p-x', p).onclick = fermerPanneau;
   const corps = $('.p-corps', p);
-  corps.innerHTML = (autresBtns.length ? `<div class="puces" style="margin-bottom:12px">${[n, ...autresBtns].map((x) => `<a href="#" data-s="${x}" class="btn btn-petit" style="height:30px">${x}</a>`).join('')}</div>` : '') + (await htmlFiche(n, { focus, forme }))
+  const html = (autresBtns.length ? `<div class="puces" style="margin-bottom:12px">${[n, ...autresBtns].map((x) => `<a href="#" data-s="${x}" class="btn btn-petit" style="height:30px">${x}</a>`).join('')}</div>` : '') + (await htmlFiche(n, { focus, forme }))
     + `<div class="p-actions"><a class="btn btn-petit" href="#/strong/${n}">Ouvrir la fiche complète</a><button class="btn btn-petit" id="p-cop">Copier la fiche</button></div>`;
+  if (p._jeton !== jeton) return;
+  corps.innerHTML = html;
   $('#p-cop', p).onclick = async () => { const f = await fiche(n); copier(`${f.l} (${f.x ?? ''}) · Strong ${n}${f.t ? ' · ' + f.t : ''}\n${f.g ? 'Sens : ' + f.g + '\n' : ''}${f.df ? f.df + '\n' : ''}${f.fr?.length ? 'Traduit par : ' + f.fr.map((x) => x[0]).join(', ') : ''}`, 'Fiche copiée'); };
   if (!p.dataset.branche) { brancherFiche(p, n); p.dataset.branche = '1'; } else remplirOcc(n, p);
   p._n = n;
@@ -1557,35 +1560,33 @@ async function preparerMeditation([v0, code, c0, plage]) {
 
 // ---------- Musique douce (synthétisée dans le navigateur) ----------
 function creerMusique() {
-  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+  // Morceau de méditation (ElevenLabs Music, 4 min, bouclé sans couture) lu par un élément audio,
+  // passé dans Web Audio pour les fondus ; mis en pause (et non baissé) pendant qu'on enregistre sa voix.
+  const AC = window.AudioContext || window.webkitAudioContext;
   try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
-  const ctx = new AC(); ctx.resume?.();
-  // débloque la sortie sur iPhone : un son muet joué dans le toucher
-  const amorce = ctx.createBufferSource(); amorce.buffer = ctx.createBuffer(1, 1, 22050); amorce.connect(ctx.destination); amorce.start(0);
-  const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -18; comp.ratio.value = 3; comp.connect(ctx.destination);
-  const maitre = ctx.createGain(); maitre.gain.value = 0; maitre.connect(comp);
-  const filtre = ctx.createBiquadFilter(); filtre.type = 'lowpass'; filtre.frequency.value = 2600; filtre.Q.value = 0.3;
-  const retard = ctx.createDelay(2); retard.delayTime.value = 0.75; const retour = ctx.createGain(); retour.gain.value = 0.3;
-  filtre.connect(maitre); filtre.connect(retard); retard.connect(retour); retour.connect(retard); retour.connect(maitre);
-  // accords D, Bm, G, A : basse, accord médium et une octave haute (que le haut-parleur d’un téléphone sait rendre)
-  const ACC = [[146.83, 293.66, 369.99, 440, 587.33, 739.99], [123.47, 246.94, 293.66, 369.99, 493.88, 587.33], [98, 196, 246.94, 293.66, 392, 493.88], [110, 220, 277.18, 329.63, 440, 554.37]];
-  const NIV = [0.16, 0.11, 0.09, 0.09, 0.05, 0.035];
-  const voix = ACC[0].map((fr, i) => {
-    const o = ctx.createOscillator(); o.type = i === 0 ? 'triangle' : 'sine'; o.frequency.value = fr; o.detune.value = (i % 2 ? 4 : -4);
-    const g = ctx.createGain(); g.gain.value = NIV[i];
-    const l = ctx.createOscillator(); l.frequency.value = 0.07 + i * 0.023; const lg = ctx.createGain(); lg.gain.value = NIV[i] * 0.35; l.connect(lg); lg.connect(g.gain); l.start();
-    o.connect(g); g.connect(filtre); o.start(); return o;
-  });
-  let n = 0; const tour = setInterval(() => { n = (n + 1) % ACC.length; const t = ctx.currentTime; voix.forEach((o, i) => o.frequency.setTargetAtTime(ACC[n][i], t, 1.8)); }, 12000);
-  let volume = 0.8; let actif = false;
+  const piste = new Audio('media/meditation.m4a?v=1'); piste.loop = true; piste.preload = 'auto'; piste.setAttribute('playsinline', '');
+  let ctx = null, maitre = null, comp = null;
+  if (AC) {
+    ctx = new AC(); ctx.resume?.();
+    comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 2; comp.connect(ctx.destination);
+    maitre = ctx.createGain(); maitre.gain.value = 0; maitre.connect(comp);
+    try { ctx.createMediaElementSource(piste).connect(maitre); } catch { maitre = null; }
+  }
+  let volume = 0.85, actif = false, attente = null;
+  const viser = (v, tau) => { if (maitre) { maitre.gain.cancelScheduledValues(ctx.currentTime); maitre.gain.setTargetAtTime(v, ctx.currentTime, tau); } else piste.volume = v; };
+  const jouer = () => { clearTimeout(attente); ctx?.resume?.(); const p = piste.play(); p?.catch?.(() => {}); };
+  const suspendre = (delai) => { clearTimeout(attente); attente = setTimeout(() => piste.pause(), delai); };
   return {
-    ctx, get volume() { return volume; },
-    monter() { actif = true; ctx.resume?.(); maitre.gain.cancelScheduledValues(ctx.currentTime); maitre.gain.setTargetAtTime(volume, ctx.currentTime, 1.2); },
-    couper() { actif = false; maitre.gain.cancelScheduledValues(ctx.currentTime); maitre.gain.setTargetAtTime(0, ctx.currentTime, 0.4); },
-    baisser(x) { if (actif) { maitre.gain.cancelScheduledValues(ctx.currentTime); maitre.gain.setTargetAtTime(volume * x, ctx.currentTime, 0.3); } },
-    regler(x) { volume = x; if (actif) maitre.gain.setTargetAtTime(x, ctx.currentTime, 0.3); },
-    cloche() { ctx.resume?.(); const t = ctx.currentTime; [523.25, 784, 1046.5].forEach((fr, i) => { const o = ctx.createOscillator(); o.frequency.value = fr; const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.16 / (i + 1), t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 4.5); o.connect(g); g.connect(comp); o.start(t); o.stop(t + 4.6); }); },
-    fin() { clearInterval(tour); actif = false; maitre.gain.setTargetAtTime(0, ctx.currentTime, 0.8); setTimeout(() => ctx.close?.(), 2500); },
+    ctx: ctx ?? { resume() {} }, get volume() { return volume; },
+    monter() { actif = true; jouer(); viser(volume, 1.2); },
+    couper() { actif = false; viser(0, 0.35); suspendre(1400); },
+    baisser(x) { if (!actif) return; if (x > 0.05) { jouer(); viser(volume * x, 0.4); } else { viser(0, 0.12); suspendre(450); } },
+    regler(x) { volume = x; if (actif) viser(x, 0.3); },
+    cloche() {
+      if (!ctx) return; ctx.resume?.(); const t = ctx.currentTime;
+      [523.25, 784, 1046.5].forEach((fr, i) => { const o = ctx.createOscillator(); o.frequency.value = fr; const g = ctx.createGain(); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.12 / (i + 1), t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 4.5); o.connect(g); g.connect(comp); o.start(t); o.stop(t + 4.6); });
+    },
+    fin() { actif = false; viser(0, 0.8); setTimeout(() => { piste.pause(); piste.removeAttribute('src'); piste.load(); ctx?.close?.(); }, 2600); },
   };
 }
 
