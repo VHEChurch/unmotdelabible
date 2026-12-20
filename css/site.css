@@ -984,3 +984,22 @@ body.en-meditation .onglets, body.en-meditation #ecoute { display: none !importa
 .med-dictee i { width: 10px; height: 10px; border-radius: 50%; background: #FF5B2E; flex: none; animation: pulse 1.2s ease-in-out infinite; }
 .med-dictee span { flex: 1; font-family: var(--serif); font-style: italic; }
 .med-dictee-stop { flex: none; min-height: 40px; padding: 0 16px; border-radius: 999px; border: 0; background: #FFF8EE; color: #1B1320; font-weight: 800; font-size: .85rem; cursor: pointer; }
+.meditation[data-etape="poser"] #md-rec, .meditation[data-etape="lire"] #md-rec { visibility: hidden; }
+/* ================= ICÔNES DE LA MARQUE « Braise & Encre » ================= */
+.ic { display: block; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.ic .a { stroke: url(#umb-g); }
+.pastille-ico { background: linear-gradient(140deg, rgba(255,91,46,.09), rgba(244,190,79,.17)); border: 1px solid rgba(232,70,26,.1); color: var(--encre); }
+.ligne-menu.danger .pastille-ico { background: rgba(217,70,28,.08); }
+.choix-carte .ico { width: 50px; height: 50px; border-radius: 15px; display: grid; place-items: center; margin-bottom: 8px; color: var(--encre); background: linear-gradient(140deg, rgba(255,91,46,.09), rgba(244,190,79,.17)); border: 1px solid rgba(232,70,26,.1); transition: background .25s, color .25s; }
+.choix-carte.actif .ico { background: var(--degrade); color: #fff; border-color: transparent; box-shadow: 0 10px 24px -12px rgba(232,70,26,.8); }
+.choix-carte.actif .ico .ic .a { stroke: #fff; }
+.carte .ico, .affecte .ico, .points .ico:not(.grec) { color: var(--encre); background: linear-gradient(140deg, rgba(255,91,46,.09), rgba(244,190,79,.17)); border: 1px solid rgba(232,70,26,.1); }
+.carte-plan-accueil .cpa-ico { color: #fff; } .carte-plan-accueil .cpa-ico .ic .a { stroke: #fff; }
+/* Cartes de choix avec icône : tuile à gauche, texte à droite */
+.choix-carte:has(> .ico) { display: grid; grid-template-columns: 54px minmax(0, 1fr); column-gap: 14px; row-gap: 2px; align-items: center; min-height: 82px; padding: 14px 16px; }
+.choix-carte:has(> .ico) .ico { grid-row: span 2; margin: 0; width: 54px; height: 54px; border-radius: 16px; }
+.choix-carte:has(> .ico) b { align-self: end; font-size: 1.02rem; letter-spacing: -.005em; }
+.choix-carte:has(> .ico) small { align-self: start; }
+.choix-carte:hover { border-color: rgba(232,70,26,.35); }
+.choix-carte.actif { border-color: transparent; background: linear-gradient(var(--blanc), var(--blanc)) padding-box, var(--degrade) border-box; border: 1.5px solid transparent; box-shadow: 0 16px 36px -22px rgba(232,70,26,.55); }
+.choix-grille:has(.choix-carte > .ico) { grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }

@@ -31,7 +31,48 @@ const charger = (url) => {
 };
 let CONFIG = {}, VERSIONS = [], LIVRES = [], MOTS = [], PAR_V = {}, PAR_L = {}, MOTS_PAR_NUM = {};
 const livreDe = (code) => PAR_L[code];
+
+// ---------- Icônes de la marque « Braise & Encre » ----------
+// Trait encre (currentColor), bouts ronds ; l'accent (classe a) prend le dégradé braise → or défini dans index.html (#umb-g).
+const LIVRE_OUVERT = '<path d="M12 7.5C10 6 7.2 5.5 4 5.8v12.5c3.2-.3 6 .2 8 1.7 2-1.5 4.8-2 8-1.7V5.8c-3.2-.3-6 .2-8 1.7zM12 7.5V20"/>';
+const IC = {
+  bible: LIVRE_OUVERT + '<path class="a" d="M15.3 5.9v4.6l1.5-1.1 1.5 1.1V5.6"/>',
+  nt: LIVRE_OUVERT + '<path class="a" d="M12 1.6c1 1.1 1.5 2 1.5 2.8a1.5 1.5 0 0 1-3 0c0-.8.5-1.7 1.5-2.8z"/>',
+  at: '<path d="M8.5 4h10a1.6 1.6 0 0 1 0 3.2H17v10.6a2.2 2.2 0 0 1-2.2 2.2H5.6a1.6 1.6 0 0 1 0-3.2H7V5.6A1.6 1.6 0 0 1 8.5 4z"/><path class="a" d="M10 10.2h4.5M10 13.4h4.5"/>',
+  evangiles: '<rect x="3.8" y="4.5" width="7" height="7" rx="1.6"/><rect class="a" x="13.2" y="4.5" width="7" height="7" rx="1.6"/><rect x="3.8" y="13.5" width="7" height="6.5" rx="1.6"/><rect x="13.2" y="13.5" width="7" height="6.5" rx="1.6"/>',
+  sagesse: '<path d="M7.2 4.5C5.4 7.6 5.6 12 8.2 15h7.6c2.6-3 2.8-7.4 1-10.5M8.2 15v4h7.6v-4"/><path class="a" d="M10.6 7v8M13.4 7v8"/>',
+  choix: '<path d="M10 6.5h10M10 12h10M10 17.5h10"/><path class="a" d="M3.6 6.6l1.3 1.3 2.1-2.4M3.6 12.1l1.3 1.3 2.1-2.4M3.6 17.6l1.3 1.3 2.1-2.4"/>',
+  casque: '<path d="M4 15.5V12a8 8 0 0 1 16 0v3.5"/><path class="a" d="M4 14.5h2.8a1 1 0 0 1 1 1V20H5a1 1 0 0 1-1-1zM20 14.5h-2.8a1 1 0 0 0-1 1V20H19a1 1 0 0 0 1-1z"/>',
+  livre: '<path d="M5.5 4.5h11a2 2 0 0 1 2 2v13.5h-11a2 2 0 0 1-2-2z"/><path d="M5.5 17.5a2 2 0 0 1 2-2h11"/><path class="a" d="M9.5 8h5M9.5 11h3.5"/>',
+  meditation: '<path d="M9 11.5h6V20H9zM6.5 20h11"/><path class="a" d="M12 2.8c1.7 1.9 2.5 3.4 2.5 4.7a2.5 2.5 0 0 1-5 0c0-1.3.8-2.8 2.5-4.7z"/>',
+  lexique: '<path d="M16 8.2c-1.1 4.9-3.1 7.4-5.7 7.4a3.7 3.7 0 0 1 0-7.4c2.7 0 4.6 3.3 6.2 7.4"/><path class="a" d="M5 19.6h14"/>',
+  projet: '<path class="a" d="M5 6l6 6-6 6M12.5 6l6 6-6 6"/>',
+  versions: '<rect x="3.8" y="5" width="4.2" height="15" rx="1"/><rect x="9.4" y="5" width="4.2" height="15" rx="1"/><path class="a" d="M15 6.4l3.7-1 3.6 13.7-3.7 1z"/>',
+  soutenir: '<path class="a" d="M12 20s-7.6-4.6-7.6-10A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.6 2.7c0 5.4-7.6 10-7.6 10z"/>',
+  comparer: '<rect x="3.8" y="4.5" width="7" height="15" rx="1.6"/><rect x="13.2" y="4.5" width="7" height="15" rx="1.6"/><path class="a" d="M6.3 8.5h2M15.7 8.5h2M6.3 11.5h2M15.7 11.5h2"/>',
+  reglages: '<path d="M4 7h9.5M18.5 7H20M4 17h3.5M12.5 17H20"/><circle class="a" cx="16" cy="7" r="2.3"/><circle class="a" cx="10" cy="17" r="2.3"/>',
+  chercher: '<circle cx="10.5" cy="10.5" r="6.2"/><path class="a" d="M15.2 15.2l4.8 4.8"/>',
+  plus: '<circle cx="12" cy="12" r="8.8"/><path class="a" d="M12 8v8M8 12h8"/>',
+  arreter: '<circle cx="12" cy="12" r="8.8"/><path class="a" d="M9.2 9.2l5.6 5.6M14.8 9.2l-5.6 5.6"/>',
+  plan: '<rect x="4" y="5.5" width="16" height="14.5" rx="2.4"/><path d="M4 10h16"/><path class="a" d="M8.5 3.5v4M15.5 3.5v4M9.2 14.8l1.9 1.9 3.8-3.9"/>',
+  centre: '<circle cx="12" cy="12" r="8.8"/><path class="a" d="M12 7.6v8.8M9.3 10.6h5.4"/>',
+  minute: '<circle cx="12" cy="13.5" r="7.3"/><path d="M10 3h4M12 3v3"/><path class="a" d="M12 13.5V9.6M12 13.5l2.6 1.6"/>',
+  prier: '<path d="M12 20.5V12"/><path class="a" d="M8 12.5l4-4 4 4M8 7.5l4-4 4 4"/>',
+  partager: '<path d="M18.5 14v4.6a1.4 1.4 0 0 1-1.4 1.4H5.4A1.4 1.4 0 0 1 4 18.6V6.9a1.4 1.4 0 0 1 1.4-1.4H10"/><path class="a" d="M14 4h6v6M20 4l-8.5 8.5"/>',
+  abonner: '<path d="M6 16.2V11a6 6 0 0 1 12 0v5.2l1.5 2H4.5z"/><path class="a" d="M10 20.6a2 2 0 0 0 4 0"/>',
+  capsule: '<rect x="3.5" y="6" width="17" height="12" rx="2.6"/><path class="a" d="M10.4 9.4v5.2l4.2-2.6z"/>',
+  emission: '<rect x="3.5" y="7" width="12" height="10" rx="2"/><path class="a" d="M15.5 10.6l5-3v8.8l-5-3"/>',
+  chaine: '<circle cx="12" cy="12" r="1.9"/><path class="a" d="M8 8a5.7 5.7 0 0 0 0 8M16 8a5.7 5.7 0 0 1 0 8M5.2 5.2a9.6 9.6 0 0 0 0 13.6M18.8 5.2a9.6 9.6 0 0 1 0 13.6"/>',
+  copier: '<rect x="8.5" y="8" width="11.5" height="12" rx="2"/><path class="a" d="M5 15.5V5.8A1.8 1.8 0 0 1 6.8 4h9.7"/>',
+  naissance: '<path d="M12 20.5V12"/><path class="a" d="M12 12C12 8.4 9.5 6 5.5 6c0 3.6 2.5 6 6.5 6zM12 14c0-3 2.2-5 5.6-5 0 3-2.2 5-5.6 5z"/>',
+  etoile: '<path class="a" d="M12 3.2l2.2 5.6 6 .3-4.6 3.8 1.6 5.8L12 15.4l-5.2 3.3 1.6-5.8-4.6-3.8 6-.3z"/>',
+  voix: '<path d="M4 5h11v8H8.5L4 16.3z"/><path class="a" d="M17.5 9H20v8.3L17.5 15H11v-2"/>',
+  omega: '<path class="a" d="M6.5 18.5h3c-2.2-1.6-3.3-3.5-3.3-5.8a5.8 5.8 0 0 1 11.6 0c0 2.3-1.1 4.2-3.3 5.8h3"/>',
+};
+const ic = (n, t = 24) => `<svg class="ic" width="${t}" height="${t}" viewBox="0 0 24 24" aria-hidden="true">${IC[n] ?? ''}</svg>`;
 const publie = (m) => m.video && m.sortie <= AUJ;
+// Versions web légères, servies en video/mp4 (lisibles sur iPhone) ; l'original reste en secours
+const videoWeb = (u) => 'https://vhechurch.github.io/unmotdelabible-videos/v/' + u.split('/').pop();
 
 async function init() {
   [VERSIONS, LIVRES, MOTS, CONFIG] = await Promise.all([charger('data/bibles/versions.json'), charger('data/bibles/livres.json'), charger('data/mots.json'), charger('config.json').catch(() => ({}))]);
@@ -258,9 +299,9 @@ function accueil() {
         <h2 class="h2">Derrière le français, <span class="or">le texte original.</span></h2>
         <p class="chapo">Touchez un mot : son original hébreu ou grec s’ouvre, avec sa définition, ses traductions et tous les versets où il apparaît. Si nous lui avons consacré une capsule, elle est là.</p>
         <ul class="points">
-          <li><span class="ico">13</span><div><h3>Toutes les versions libres</h3><p>Louis Segond 1910, Darby, Martin, Ostervald, Crampon et bien d’autres, à comparer côte à côte.</p></div></li>
+          <li><span class="ico">${ic('versions')}</span><div><h3>Toutes les versions libres</h3><p>Louis Segond 1910, Darby, Martin, Ostervald, Crampon et bien d’autres, à comparer côte à côte.</p></div></li>
           <li><span class="ico grec">α</span><div><h3>Le Strong, en un toucher</h3><p>Les numéros Strong hébreux et grecs, reliés à chaque mot de la Darby.</p></div></li>
-          <li><span class="ico">⧉</span><div><h3>Pensé pour préparer un message</h3><p>Sélectionnez des versets, copiez-les avec leur référence, comparez-les dans toutes les versions.</p></div></li>
+          <li><span class="ico">${ic('copier')}</span><div><h3>Pensé pour préparer un message</h3><p>Sélectionnez des versets, copiez-les avec leur référence, comparez-les dans toutes les versions.</p></div></li>
         </ul>
       </div>
       <div class="demo apparait" id="demo"><div class="chargement" style="padding:40px 0"></div></div>
@@ -783,7 +824,7 @@ function htmlCapsule(m) {
   const aff = `media/affiches/${m.id.toLowerCase()}.jpg`;
   return `<div class="capsule">
     <div class="entete"><img src="img/symbole.svg" alt=""><b>Un mot de la Bible</b><small>${esc(m.libelle)}</small></div>
-    ${ok ? `<video controls playsinline preload="none" poster="${aff}" src="${esc(m.video)}"></video>`
+    ${ok ? `<video controls playsinline preload="metadata" poster="${aff}"><source src="${esc(videoWeb(m.video))}" type="video/mp4"><source src="${esc(m.video)}" type="video/mp4"></video>`
       : `<div class="affiche"><img src="${aff}" alt="" onerror="this.style.opacity=0"><div class="msg"><span class="pastille"><i></i>Bientôt</span><p style="margin:10px 0 0;font-weight:700">Cette capsule sort le ${dateFr(m.sortie)}.</p></div></div>`}
     <div class="infos"><div class="sens">${esc(m.sens)}</div>
       ${m.verset ? `<p>« ${esc(m.verset.texte)} »</p><p class="ref">${esc(m.verset.ref)}</p>` : ''}
@@ -959,9 +1000,9 @@ function pageProjet() {
   <section class="section" style="padding-top:0"><div class="contenu">
     <blockquote class="citation apparait">« Toute Écriture est inspirée de Dieu, et utile pour enseigner, pour convaincre, pour corriger, pour instruire dans la justice… »<cite>2 Timothée 3.16 · Louis Segond 1910</cite></blockquote>
     <div class="cartes-3">
-      <div class="carte apparait"><div class="ico">✦</div><h3>Christ au centre</h3><p>Chaque mot nous ramène à Jésus et à ce qu’il a fait pour nous.</p></div>
+      <div class="carte apparait"><div class="ico">${ic('centre', 28)}</div><h3>Christ au centre</h3><p>Chaque mot nous ramène à Jésus et à ce qu’il a fait pour nous.</p></div>
       <div class="carte apparait"><div class="ico grec">α</div><h3>La rigueur</h3><p>Le grec et l’hébreu exacts, des versets vérifiés, aucun raccourci trompeur.</p></div>
-      <div class="carte apparait"><div class="ico">⏱</div><h3>Une minute</h3><p>Court, clair et beau, pour être vu, compris et partagé.</p></div>
+      <div class="carte apparait"><div class="ico">${ic('minute', 28)}</div><h3>Une minute</h3><p>Court, clair et beau, pour être vu, compris et partagé.</p></div>
     </div>
   </div></section>
   <section class="section" style="padding-top:0"><div class="contenu">
@@ -973,10 +1014,10 @@ function pageProjet() {
       <div><b>${NB_FR()}</b><span>Bibles sur ce site</span></div>
     </div>
     <ul class="affecte" style="grid-template-columns:1fr 1fr;display:grid">
-      <li><span class="ico">①</span><div><h3>Saison 1 · La nouvelle naissance</h3><p>Vingt mots pour naître de nouveau : τέκνον, υἱός, χάρις…</p></div></li>
-      <li><span class="ico">✶</span><div><h3>En route vers Noël · Spécial Noël</h3><p>Les mots de l’attente et de la venue du Sauveur.</p></div></li>
-      <li><span class="ico">②</span><div><h3>Les saisons « Grandis » et « Les voix »</h3><p>Des serviteurs de Dieu expliquent un mot, puis nous l’ouvrons ensemble.</p></div></li>
-      <li><span class="ico">Ω</span><div><h3>De l’Alpha à l’Oméga, les jeudis, les quiz</h3><p>Des rendez-vous chaque semaine pour apprendre en s’amusant.</p></div></li>
+      <li><span class="ico">${ic('naissance')}</span><div><h3>Saison 1 · La nouvelle naissance</h3><p>Vingt mots pour naître de nouveau : τέκνον, υἱός, χάρις…</p></div></li>
+      <li><span class="ico">${ic('etoile')}</span><div><h3>En route vers Noël · Spécial Noël</h3><p>Les mots de l’attente et de la venue du Sauveur.</p></div></li>
+      <li><span class="ico">${ic('voix')}</span><div><h3>Les saisons « Grandis » et « Les voix »</h3><p>Des serviteurs de Dieu expliquent un mot, puis nous l’ouvrons ensemble.</p></div></li>
+      <li><span class="ico">${ic('omega')}</span><div><h3>De l’Alpha à l’Oméga, les jeudis, les quiz</h3><p>Des rendez-vous chaque semaine pour apprendre en s’amusant.</p></div></li>
     </ul>
   </div></section>
   ${blocVision()}
@@ -998,10 +1039,10 @@ function pageSoutenir() {
       <h1 class="h1">Semez <span class="or">dans la Parole.</span></h1>
       <p class="chapo" style="margin-top:26px">« Un mot de la Bible » est gratuit pour tous, sans publicité. Il vit grâce à ceux qui croient que la Parole doit être comprise, partagée et vécue partout.</p>
       <ul class="affecte">
-        <li><span class="ico">▶</span><div><h3>Une capsule chaque jour</h3><p>Voix, musique, montage, recherche : chaque minute demande des heures de travail.</p></div></li>
+        <li><span class="ico">${ic('capsule')}</span><div><h3>Une capsule chaque jour</h3><p>Voix, musique, montage, recherche : chaque minute demande des heures de travail.</p></div></li>
         <li><span class="ico grec">α</span><div><h3>Une Bible plus complète</h3><p>Un lexique Strong en français, de nouvelles versions sous licence, des plans de lecture.</p></div></li>
-        <li><span class="ico">◉</span><div><h3>Des émissions</h3><p>Tournages, invités, séries sur les personnages et les lieux de la Bible.</p></div></li>
-        <li><span class="ico">∞</span><div><h3>Une chaîne 24 h sur 24</h3><p>Une chaîne en ligne qui diffuse la Parole jour et nuit, partout dans le monde.</p></div></li>
+        <li><span class="ico">${ic('emission')}</span><div><h3>Des émissions</h3><p>Tournages, invités, séries sur les personnages et les lieux de la Bible.</p></div></li>
+        <li><span class="ico">${ic('chaine')}</span><div><h3>Une chaîne 24 h sur 24</h3><p>Une chaîne en ligne qui diffuse la Parole jour et nuit, partout dans le monde.</p></div></li>
       </ul>
     </div>
     <div class="don-carte" id="don">
@@ -1016,9 +1057,9 @@ function pageSoutenir() {
   <section class="section" style="padding-top:0"><div class="contenu">
     <span class="surtitre">Autres façons d’aider</span><h2 class="h2">Tout le monde <span class="or">peut porter le projet.</span></h2>
     <div class="cartes-3">
-      <div class="carte"><div class="ico">🙏</div><h3>Priez</h3><p>Pour que chaque capsule touche un cœur et ouvre la Bible à quelqu’un.</p></div>
-      <div class="carte"><div class="ico">↗</div><h3>Partagez</h3><p>Envoyez une capsule à quelqu’un qui en a besoin. C’est le plus beau des cadeaux.</p></div>
-      <div class="carte"><div class="ico">＋</div><h3>Abonnez-vous</h3><p>Sur YouTube, Instagram, TikTok et Facebook : chaque abonné aide la Parole à aller plus loin.</p></div>
+      <div class="carte"><div class="ico">${ic('prier', 28)}</div><h3>Priez</h3><p>Pour que chaque capsule touche un cœur et ouvre la Bible à quelqu’un.</p></div>
+      <div class="carte"><div class="ico">${ic('partager', 28)}</div><h3>Partagez</h3><p>Envoyez une capsule à quelqu’un qui en a besoin. C’est le plus beau des cadeaux.</p></div>
+      <div class="carte"><div class="ico">${ic('abonner', 28)}</div><h3>Abonnez-vous</h3><p>Sur YouTube, Instagram, TikTok et Facebook : chaque abonné aide la Parole à aller plus loin.</p></div>
     </div>
   </div></section>`;
   let m = 25, fq = 'm';
@@ -1092,11 +1133,11 @@ function menuPlus() {
   const f = ouvrirFeuille(`<div class="feuille-tete"><h2>Un mot de la Bible</h2><button class="ico-btn" id="m-x" aria-label="Fermer">${ICO.x}</button></div>
     <div class="feuille-corps menu-plus">
       ${estInstallee() ? '' : `<button class="ligne-menu mise-avant" id="m-installer"><img src="img/icone-192.png" alt="" width="44" height="44"><span><b>Installer l’application</b><small>Sur l’écran d’accueil, en plein écran</small></span></button>`}
-      <a class="ligne-menu" href="#/meditation"><span class="pastille-ico">☾</span><span><b>Méditation guidée</b><small>Un verset, sept étapes, votre carnet</small></span></a>
-      <a class="ligne-menu" href="#/lexique"><span class="pastille-ico">α</span><span><b>Lexique grec et hébreu</b><small>Les mots de Strong, en français</small></span></a>
-      <a class="ligne-menu" href="#/projet"><span class="pastille-ico">✦</span><span><b>Le projet</b><small>La vision et ce qui arrive</small></span></a>
-      <a class="ligne-menu" href="#/versions"><span class="pastille-ico">§</span><span><b>Les versions</b><small>${NB_FR()} Bibles françaises et leurs sources</small></span></a>
-      <a class="ligne-menu" href="#/soutenir"><span class="pastille-ico">♥</span><span><b>Soutenir</b><small>Porter le projet avec nous</small></span></a>
+      <a class="ligne-menu" href="#/meditation"><span class="pastille-ico">${ic('meditation')}</span><span><b>Méditation guidée</b><small>Un verset, sept étapes, votre carnet</small></span></a>
+      <a class="ligne-menu" href="#/lexique"><span class="pastille-ico">${ic('lexique')}</span><span><b>Lexique grec et hébreu</b><small>Les mots de Strong, en français</small></span></a>
+      <a class="ligne-menu" href="#/projet"><span class="pastille-ico">${ic('projet')}</span><span><b>Le projet</b><small>La vision et ce qui arrive</small></span></a>
+      <a class="ligne-menu" href="#/versions"><span class="pastille-ico">${ic('versions')}</span><span><b>Les versions</b><small>${NB_FR()} Bibles françaises et leurs sources</small></span></a>
+      <a class="ligne-menu" href="#/soutenir"><span class="pastille-ico">${ic('soutenir')}</span><span><b>Soutenir</b><small>Porter le projet avec nous</small></span></a>
       <div class="reseaux-menu">
         <a href="https://www.youtube.com/@pasteurhamed" target="_blank" rel="noopener">YouTube</a><a href="https://www.instagram.com/un_mot_de_la_bible/" target="_blank" rel="noopener">Instagram</a><a href="https://www.tiktok.com/@hamedorouzime" target="_blank" rel="noopener">TikTok</a><a href="https://www.facebook.com/1499728966553646" target="_blank" rel="noopener">Facebook</a>
       </div>
@@ -1117,9 +1158,9 @@ function feuilleRecherche() {
 function optionsLecture() {
   const f = ouvrirFeuille(`<div class="feuille-tete"><h2>Lecture</h2><button class="ico-btn" id="o-x" aria-label="Fermer">${ICO.x}</button></div>
     <div class="feuille-corps menu-plus">
-      <button class="ligne-menu" id="o-comparer"><span class="pastille-ico">⫴</span><span><b>${pref.v2 ? 'Arrêter la comparaison' : 'Comparer des versions'}</b><small>Deux ou trois versions côte à côte</small></span></button>
-      <button class="ligne-menu" id="o-reglages"><span class="pastille-ico">Aa</span><span><b>Réglages de lecture</b><small>Taille, thème, mise en page, copie</small></span></button>
-      <button class="ligne-menu" id="o-chercher"><span class="pastille-ico">⌕</span><span><b>Chercher</b><small>Un passage, un mot, un numéro Strong</small></span></button>
+      <button class="ligne-menu" id="o-comparer"><span class="pastille-ico">${ic('comparer')}</span><span><b>${pref.v2 ? 'Arrêter la comparaison' : 'Comparer des versions'}</b><small>Deux ou trois versions côte à côte</small></span></button>
+      <button class="ligne-menu" id="o-reglages"><span class="pastille-ico">${ic('reglages')}</span><span><b>Réglages de lecture</b><small>Taille, thème, mise en page, copie</small></span></button>
+      <button class="ligne-menu" id="o-chercher"><span class="pastille-ico">${ic('chercher')}</span><span><b>Chercher</b><small>Un passage, un mot, un numéro Strong</small></span></button>
     </div>`);
   $('#o-x', f).onclick = fermerFeuille;
   $('#o-comparer', f).onclick = () => { fermerFeuille(); $('#b-comparer').click(); };
@@ -1166,12 +1207,12 @@ const ajouterJours = (iso, n) => { const [a, m, j] = iso.split('-').map(Number);
 const ecartJours = (a, b) => { const [x, y, z] = a.split('-').map(Number), [u, v, w] = b.split('-').map(Number); return Math.round((new Date(u, v - 1, w) - new Date(x, y - 1, z)) / 864e5); };
 const cleChap = (code, c) => `${code}.${c}`;
 const OBJECTIFS = [
-  { id: 'bible', titre: 'Toute la Bible', sous: 'De la Genèse à l’Apocalypse', ico: '✦', livres: () => LIVRES.filter((l) => l.groupe !== 'dc').map((l) => l.code) },
-  { id: 'nt', titre: 'Le Nouveau Testament', sous: 'De Matthieu à l’Apocalypse', ico: '✝', livres: () => LIVRES.filter((l) => l.groupe === 'nt').map((l) => l.code) },
-  { id: 'at', titre: 'L’Ancien Testament', sous: 'De la Genèse à Malachie', ico: '◈', livres: () => LIVRES.filter((l) => l.groupe === 'at').map((l) => l.code) },
-  { id: 'evangiles', titre: 'Les quatre Évangiles', sous: 'Matthieu, Marc, Luc et Jean', ico: '❖', livres: () => ['MAT', 'MRK', 'LUK', 'JHN'] },
-  { id: 'sagesse', titre: 'Psaumes et Proverbes', sous: 'La prière et la sagesse', ico: '♪', livres: () => ['PSA', 'PRO'] },
-  { id: 'choix', titre: 'Mes livres', sous: 'Un ou plusieurs livres au choix', ico: '☰', livres: () => [] },
+  { id: 'bible', titre: 'Toute la Bible', sous: 'De la Genèse à l’Apocalypse', ico: ic('bible', 28), livres: () => LIVRES.filter((l) => l.groupe !== 'dc').map((l) => l.code) },
+  { id: 'nt', titre: 'Le Nouveau Testament', sous: 'De Matthieu à l’Apocalypse', ico: ic('nt', 28), livres: () => LIVRES.filter((l) => l.groupe === 'nt').map((l) => l.code) },
+  { id: 'at', titre: 'L’Ancien Testament', sous: 'De la Genèse à Malachie', ico: ic('at', 28), livres: () => LIVRES.filter((l) => l.groupe === 'at').map((l) => l.code) },
+  { id: 'evangiles', titre: 'Les quatre Évangiles', sous: 'Matthieu, Marc, Luc et Jean', ico: ic('evangiles', 28), livres: () => ['MAT', 'MRK', 'LUK', 'JHN'] },
+  { id: 'sagesse', titre: 'Psaumes et Proverbes', sous: 'La prière et la sagesse', ico: ic('sagesse', 28), livres: () => ['PSA', 'PRO'] },
+  { id: 'choix', titre: 'Mes livres', sous: 'Un ou plusieurs livres au choix', ico: ic('choix', 28), livres: () => [] },
 ];
 const DUREES = [[30, '30 jours'], [60, '2 mois'], [90, '3 mois'], [180, '6 mois'], [365, '1 an']];
 const versetsDe = (code, c) => PAR_V.lsg.livres[code]?.[c - 1] ?? PAR_V.jnd.livres[code]?.[c - 1] ?? 25;
@@ -1264,9 +1305,9 @@ async function pagePlan(rest) {
     </section>
     <section class="plan-grille"><h2>Tout le plan</h2><div class="cases">${p.jours.map((_, k) => `<a href="#/plan/${k + 1}" class="${e.fait(k + 1) ? 'faite' : k + 1 < e.auj ? 'manquee' : ''}${k + 1 === e.auj ? ' auj' : ''}${k + 1 === jourVu ? ' vue' : ''}" aria-label="Jour ${k + 1}">${k + 1}</a>`).join('')}</div></section>
     <section class="plan-reglages"><h2>Réglages du plan</h2>
-      <button class="ligne-menu" id="p-version"><span class="pastille-ico">§</span><span><b>Version</b><small>${esc(PAR_V[p.version]?.nom ?? '')}</small></span></button>
-      <a class="ligne-menu" href="#/plan/nouveau"><span class="pastille-ico">+</span><span><b>Nouveau plan</b><small>Remplace le plan actuel</small></span></a>
-      <button class="ligne-menu danger" id="p-suppr"><span class="pastille-ico">×</span><span><b>Arrêter ce plan</b><small>Efface la progression sur cet appareil</small></span></button>
+      <button class="ligne-menu" id="p-version"><span class="pastille-ico">${ic('versions')}</span><span><b>Version</b><small>${esc(PAR_V[p.version]?.nom ?? '')}</small></span></button>
+      <a class="ligne-menu" href="#/plan/nouveau"><span class="pastille-ico">${ic('plus')}</span><span><b>Nouveau plan</b><small>Remplace le plan actuel</small></span></a>
+      <button class="ligne-menu danger" id="p-suppr"><span class="pastille-ico">${ic('arreter')}</span><span><b>Arrêter ce plan</b><small>Efface la progression sur cet appareil</small></span></button>
       <p class="note-locale">Votre plan est gardé sur cet appareil. Avec les comptes, il vous suivra partout.</p>
     </section>
   </div>`;
@@ -1333,7 +1374,7 @@ function assistantPlan() {
     if (b.etape === 4) {
       const avecAudio = codes().filter((c) => (AUDIOS ?? []).some((a) => a.livres[c])).length;
       corps = `<h1>Voulez-vous écouter en même temps ?</h1>
-      <div class="choix-grille duree"><button class="choix-carte${b.audio ? ' actif' : ''}" data-audio="1"><span class="ico">🎧</span><b>Oui, avec l’audio</b><small>La lecture du jour démarre toute seule</small></button><button class="choix-carte${!b.audio ? ' actif' : ''}" data-audio="0"><span class="ico">📖</span><b>Non, je lis</b><small>Vous pourrez l’activer plus tard</small></button></div>
+      <div class="choix-grille duree"><button class="choix-carte${b.audio ? ' actif' : ''}" data-audio="1"><span class="ico">${ic('casque', 28)}</span><b>Oui, avec l’audio</b><small>La lecture du jour démarre toute seule</small></button><button class="choix-carte${!b.audio ? ' actif' : ''}" data-audio="0"><span class="ico">${ic('livre', 28)}</span><b>Non, je lis</b><small>Vous pourrez l’activer plus tard</small></button></div>
       ${AUDIOS && avecAudio < codes().length ? `<p class="note-locale">L’audio existe aujourd’hui pour ${avecAudio} des ${codes().length} livres choisis (le Nouveau Testament en Segond). D’autres lectures arrivent.</p>` : ''}
       <div class="recap"><h3>Votre plan</h3><p><b>${esc(titrePlan())}</b><br>${b.jours} jours, du ${dateFr(b.debut)} au ${dateFr(ajouterJours(b.debut, b.jours - 1))}<br>${esc(PAR_V[b.version]?.nom ?? '')} · environ ${minutesLecture(portions()[0] ?? [])} min par jour</p></div>`;
     }
@@ -1392,7 +1433,7 @@ function cartePlanAccueil() {
   const p = planActif(); const c = document.createElement('a'); c.className = 'carte-plan-accueil';
   if (p) { const e = etatPlan(p); const j = e.premierAFaire && e.premierAFaire < e.auj ? e.premierAFaire : e.auj; c.href = '#/plan';
     c.innerHTML = `<span class="cpa-ico">${Math.round(e.pct)}%</span><span><small>Mon plan · jour ${j} sur ${e.n}</small><b>${esc(resumeJour(p.jours[j - 1]))}</b></span><i>${e.fini ? 'Terminé' : 'Lire'}</i>`; }
-  else { c.href = '#/plan/nouveau'; c.innerHTML = '<span class="cpa-ico">✦</span><span><small>Plan de lecture</small><b>Lisez la Bible à votre rythme</b></span><i>Créer</i>'; }
+  else { c.href = '#/plan/nouveau'; c.innerHTML = '<span class="cpa-ico">' + ic('plan', 26) + '</span><span><small>Plan de lecture</small><b>Lisez la Bible à votre rythme</b></span><i>Créer</i>'; }
   ($('.chiffres') ?? $('.heros'))?.after(c);
 }
 
@@ -1612,7 +1653,7 @@ function lancerMeditation({ v, code, c, vs, texte, avant, apres, minutes, musiqu
     if (m.etape >= 0) sauverNote();
     m.etape = i; const et = MED_ETAPES[i];
     if (!et) return finir();
-    if (i > 0) m.musique?.cloche();
+    if (i > 0 && !E('#md-rec')?.classList.contains('rec')) m.musique?.cloche();
     el.dataset.etape = et.id;
     $$('.med-points li', el).forEach((li, k) => { li.classList.toggle('fait', k < i); li.classList.toggle('actif', k === i); });
     E('#md-etape').textContent = `${i + 1} · ${et.titre}`;
@@ -1673,7 +1714,7 @@ function lancerMeditation({ v, code, c, vs, texte, avant, apres, minutes, musiqu
     const b = ev.currentTarget;
     if (b.classList.contains('rec')) return arreterMicro();
     if (!navigator.mediaDevices?.getUserMedia) return toast('Le micro n’est pas disponible sur ce navigateur');
-    m.musique?.baisser(0.15);
+    m.musique?.baisser(0);
     b.setAttribute('aria-pressed', 'true'); b.classList.add('rec'); m.recDebut = performance.now(); m.sansVoix = false;
     E('#md-dictee').hidden = false; E('#md-dictee-txt').textContent = SR ? 'Parlez : vos mots s’écrivent ici.' : 'Enregistrement de votre voix…';
     // a. dictée : les mots s’écrivent dans le carnet
