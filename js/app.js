@@ -514,7 +514,7 @@ async function rendreChapitre() {
   const mise = pref.mise === 'lignes' || (pref.mise === 'auto' && !ch.some((x) => x?.p)) ? 'lignes' : 'par';
   const vers = (x, k, strong) => {
     const t = plat(x); if (!t) return '';
-    const h = typeof x === 'object' && x.h ? `<h3>${esc(x.h)}</h3>` : '';
+    const h = typeof x === 'object' && x.h ? `<h2 class="t-section">${esc(x.h)}</h2>` : '';
     const orig = Array.isArray(x); const heb = orig && x[0]?.[2]?.[0] === 'H';
     return `${h}<span class="v${typeof x === 'object' && x.p ? ' p' : ''}${orig ? ' orig' + (heb ? ' heb' : '') : ''}"${heb ? ' dir="rtl" lang="he"' : orig ? ' lang="el"' : ''} data-v="${k}" id="v${k}"><sup class="vn">${k}</sup>${htmlTexte(x, { strong, numeros: pref.numeros })}</span> `;
   };
@@ -534,7 +534,7 @@ async function rendreChapitre() {
     const sansH = (x) => (!Array.isArray(x) && typeof x === 'object' && x?.h ? { ...x, h: undefined } : x);
     for (let k = 1; k <= nb; k++) {
       const a = ch[k - 1];
-      const h = typeof a === 'object' && a?.h ? `<h3 class="rang-titre">${esc(a.h)}</h3>` : '';
+      const h = typeof a === 'object' && a?.h ? `<h2 class="rang-titre">${esc(a.h)}</h2>` : '';
       rangs += `${h}<div class="${cls} cel-a">${a ? vers(sansH(a), k, strongA) : ''}</div>` + autres.map((x, i) => {
         const chx = chs[i]; const b = chx?.[k - 1];
         return `<div class="${cls} cel-b cel-${lettres[i]}" data-court="${esc(PAR_V[x].court)}">${b ? vers(sansH(b), k, pref.strong && x === 'jnd') : (chx ? '' : k === 1 ? `<p class="vide-livre">Ce livre n’est pas dans la ${esc(PAR_V[x].nom)}.</p>` : '')}</div>`;
@@ -994,7 +994,7 @@ async function pageStrong([n]) {
   const ps = $('#ps'); if (!ps) return;
   entete(f ? 'strong' : 'autre', f ? [n, f] : [], { index: !!f?.df });
   if (!f) { ps.innerHTML = '<p>Ce numéro Strong n’existe pas.</p>'; return; }
-  ps.innerHTML = `<span class="surtitre">${n} · ${n[0] === 'H' ? 'Hébreu' : 'Grec'}</span>` + (await htmlFiche(n)).replace(/<div class="p-lemme/, '<h1 class="p-lemme').replace('</div>', '</h1>');
+  ps.innerHTML = `<span class="surtitre">${n} · ${n[0] === 'H' ? 'Hébreu' : 'Grec'}</span>` + (await htmlFiche(n)).replace(/<div class="p-lemme/, '<h1 class="p-lemme').replace('</div>', '</h1>').replace(/<(\/?)h4>/g, (x, f) => (f ? '</h2>' : '<h2 class="p-h">'));
   // tous les versets mémorisés
   if (f.r.length > 12) {
     const plus = $('.refs-plus', ps);

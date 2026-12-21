@@ -265,8 +265,8 @@ body.lecture { background: var(--l-fond); }
 [data-theme="nuit"] .col-tete { background: var(--l-fond-2); }
 .col-tete button { all: unset; cursor: pointer; color: var(--l-texte-2); border-bottom: 1px dashed var(--l-texte-3); }
 .texte { font-family: var(--serif); font-size: var(--l-taille); line-height: 1.9; color: var(--l-texte); font-variant-numeric: oldstyle-nums; hyphens: auto; -webkit-hyphens: auto; }
-.texte h3 { font-family: var(--sans); font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; font-weight: 800; color: var(--l-accent); margin: 2.4em 0 .8em; }
-.texte h3:first-child { margin-top: 0; }
+.texte h3, .texte .t-section { font-family: var(--sans); font-size: .8rem; letter-spacing: .14em; text-transform: uppercase; font-weight: 800; color: var(--l-accent); margin: 2.4em 0 .8em; }
+.texte h3:first-child, .texte .t-section:first-child { margin-top: 0; }
 .v { position: relative; border-radius: 6px; transition: background .2s; cursor: pointer; padding: 1px 0; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .v:hover { background: color-mix(in srgb, var(--l-or) 8%, transparent); }
 .v.sel { background: var(--l-sel); }
@@ -1127,3 +1127,5 @@ body.a-ecoute.eco-libre .selection { bottom: max(18px, env(safe-area-inset-botto
 h1.p-lemme { margin: 0; font-weight: 500; } .barre-attente { min-height: 61px; }
 @media (max-width: 820px) { .cap-grille { grid-template-columns: minmax(0, 1fr); } .cap-video { position: static; max-width: 320px; margin: 0 auto; width: 100%; } .cap-corps { order: -1; } .cap-corps { display: contents; } .cap-corps > * { order: 2; } .cap-corps h1 { order: 0; } .cap-video { order: 1; } }
 @media (max-width: 820px) { .cap-grille { row-gap: 10px; } .cap-corps h2 { margin-top: 26px; } }
+/* Le mur de mots grecs, presque invisible sur téléphone, retardait l’affichage */
+@media (max-width: 760px) { .heros-fond .mur { display: none; } }

@@ -87,7 +87,7 @@ SUITE.forEach(([code, c], k) => {
   const titres = ch.filter((x) => x?.h).map((x) => x.h);
   const mise = ch.some((x) => x?.p) ? 'par' : 'lignes';
   const lien = (x, avant, apres) => (x ? `<a href="${url(`bible/lsg/${x[0]}/${x[1]}`)}">${avant}${esc(nomL[x[0]])} ${x[1]}${apres}</a>` : '<span></span>');
-  const vers = ch.map((x, i) => `${x?.h ? `<h3>${esc(x.h)}</h3>` : ''}<span class="v${x?.p ? ' p' : ''}" data-v="${i + 1}" id="v${i + 1}"><sup class="vn">${i + 1}</sup>${esc(typeof x === 'string' ? x : x?.t).replace(/⟨/g, '<span class="wj">').replace(/⟩/g, '</span>')}</span> `).join('');
+  const vers = ch.map((x, i) => `${x?.h ? `<h2 class="t-section">${esc(x.h)}</h2>` : ''}<span class="v${x?.p ? ' p' : ''}" data-v="${i + 1}" id="v${i + 1}"><sup class="vn">${i + 1}</sup>${esc(typeof x === 'string' ? x : x?.t).replace(/⟨/g, '<span class="wj">').replace(/⟩/g, '</span>')}</span> `).join('');
   const [titre, desc] = TITRES.chapitre(l, c, LSG.nom, titres);
   page(url(r), {
     titre, desc, classe: 'lecture', type: 'article', image: `/media/og/livre-${slug(l)}.jpg`, ld: [fil(['La Bible', '/bible/lsg/'], [`${l} ${c}`, url(r)])],
