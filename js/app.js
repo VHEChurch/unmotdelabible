@@ -83,7 +83,8 @@ async function init() {
   [VERSIONS, LIVRES, caps, CONFIG, strong] = await Promise.all([charger('data/bibles/versions.json'), charger('data/bibles/livres.json'), charger('data/capsules.json'), charger('config.json').catch(() => ({})), charger('data/adresses-strong.json').catch(() => ({}))]);
   MOTS = caps.capsules; AVENIR = caps.avenir ?? AVENIR;
   ({ versURL, lireURL } = creerAdresses(LIVRES, { strong, capsules: MOTS, themes: MED_THEMES.map((t) => t.id) }));
-  if (CONFIG.youversion) { const bds = await versionSemeur().catch(() => null); if (bds) VERSIONS = [...VERSIONS, bds]; }
+  // table des matières gardée ici : YouVersion n'est interrogé que pour un chapitre du Semeur ou une écoute (leurs demandes sont limitées)
+  if (CONFIG.youversion) { const yvs = await charger('data/youversion.json').catch(() => null); if (yvs?.semeur) { SOMMAIRE_YV = yvs; VERSIONS = [...VERSIONS, versionSemeur(yvs.semeur)]; } }
   PAR_V = Object.fromEntries(VERSIONS.map((v) => [v.id, v]));
   PAR_L = Object.fromEntries(LIVRES.map((l) => [l.code, l]));
   for (const m of MOTS) for (const n of m.strong) (MOTS_PAR_NUM[n] ??= []).push(m);
@@ -150,14 +151,12 @@ const livreJSON = (v, code, c) => (PAR_V[v]?.direct ? chapitreDirect(v, code, c)
 
 // ---------- Versions lues en direct (YouVersion Platform) ----------
 // Le texte n'est jamais enregistré : il est demandé chapitre par chapitre, gardé en mémoire le temps de la visite.
-async function versionSemeur() {
-  const [meta, idx] = await Promise.all([yv('/bibles/21'), yv('/bibles/21/index')]);
-  const livres = {}; let versets = 0;
-  for (const b of idx.books ?? []) { if (!PAR_L[b.id] && !LIVRES.some((l) => l.code === b.id)) continue; livres[b.id] = (b.chapters ?? []).map((ch) => (ch.verses ?? []).length); versets += livres[b.id].reduce((a, n) => a + n, 0); }
-  if (!Object.keys(livres).length) return null;
+let SOMMAIRE_YV = null;
+function versionSemeur({ livres, credit }) {
+  const versets = Object.values(livres).flat().reduce((a, n) => a + n, 0);
   return { id: 'bds', yvId: 21, direct: true, nom: 'Bible du Semeur', court: 'BDS', annee: 2015, famille: 'Moderne',
     desc: 'Une traduction moderne et fidèle, en français courant soigné, avec ses notes. Lue en direct avec l’autorisation de Biblica.',
-    licence: 'Utilisée avec la permission de Biblica', credit: (meta.copyright || meta.promotional_content || '').replace(/\s*\n\s*/g, ' '),
+    licence: 'Utilisée avec la permission de Biblica', credit,
     livres, versets };
 }
 const YV_ID = { lsg: 93, bds: 21 };
@@ -646,17 +645,14 @@ async function yv(chemin) {
 }
 async function audiosFR() {
   if (AUDIOS) return AUDIOS;
-  if (!CONFIG.youversion) return (AUDIOS = []);
-  try {
-    const j = await yv('/audio-bibles?language_ranges[]=fr&page_size=99');
-    AUDIOS = (await Promise.all((j.data ?? []).map(async (a) => {
-      const idx = await yv(`/audio-bibles/${encodeURIComponent(a.id)}/index`).catch(() => null);
-      const livres = {};
-      for (const b of idx?.books ?? []) livres[b.id] = new Set((b.chapters ?? []).map((ch) => +ch.id));
-      return { ...a, livres, nb: Object.keys(livres).length };
-    }))).filter((a) => a.nb).sort((a, b) => b.nb - a.nb);
-  } catch { AUDIOS = []; }
+  AUDIOS = (SOMMAIRE_YV?.audios ?? []).map((a) => ({ ...a, livres: Object.fromEntries(Object.entries(a.livres).map(([k, l]) => [k, new Set(l)])), nb: Object.keys(a.livres).length })).sort((a, b) => b.nb - a.nb);
   return AUDIOS;
+}
+// l'identifiant d'un enregistrement est délivré par YouVersion pour la visite : demandé à la première écoute
+let IDS_AUDIO = null;
+async function idAudio(rec) {
+  IDS_AUDIO ??= yv('/audio-bibles?language_ranges[]=fr&page_size=99').then((j) => Object.fromEntries((j.data ?? []).map((a) => [a.stable_id, a.id]))).catch((e) => { IDS_AUDIO = null; throw e; });
+  return (await IDS_AUDIO)[rec.stable_id];
 }
 const nomAudio = (a) => `${BIBLE_AUDIO[a.bible_ids?.[0]] ?? 'Bible'} · ${NOMS_AUDIO[a.stable_id] ?? a.title}`;
 const audiosPour = (code, c) => (AUDIOS ?? []).filter((a) => a.livres[code]?.has(c));
@@ -746,7 +742,7 @@ async function ecouter(code, c, { depuis } = {}) {
   d.hidden = false; document.body.classList.add('a-ecoute');
   majRefEcoute();
   try {
-    const ch = await yv(`/audio-bibles/${encodeURIComponent(rec.id)}/books/${code}/chapters/${c}`);
+    const ch = await yv(`/audio-bibles/${encodeURIComponent(await idAudio(rec))}/books/${code}/chapters/${c}`);
     if (ECO.code !== code || ECO.c !== c) return;
     const src = ch.playback_sources?.find((s) => s.format === 'mp3') ?? ch.playback_sources?.[0];
     ECO.timings = ch.timings ?? [];
@@ -1164,7 +1160,7 @@ function pageConfidentialite() {
     <h2>Les services que le site utilise</h2>
     <ul>
       <li><b>GitHub Pages</b> héberge le site et les vidéos. Comme tout hébergeur, il reçoit votre adresse IP.</li>
-      <li><b>YouVersion</b> fournit la Bible du Semeur et la lecture audio. Votre navigateur s’y connecte à l’ouverture du site, puis lui demande les chapitres que vous lisez dans cette version ou que vous écoutez.</li>
+      <li><b>YouVersion</b> fournit la Bible du Semeur et la lecture audio. Votre navigateur s’y connecte seulement quand vous lisez cette version ou que vous écoutez un chapitre.</li>
     </ul>
     <p>Les liens vers YouTube, Instagram, TikTok, Facebook ou bible.com ouvrent des sites qui ont leurs propres règles.</p>
     <h2>Effacer mes données</h2>
