@@ -2,10 +2,13 @@
 // Rend le site installable et lisible hors connexion pour les Bibles libres déjà ouvertes.
 // Rien de ce qui vient d'un autre site n'est gardé : la Bible du Semeur et l'audio YouVersion
 // sont toujours demandés en direct (exigence de Biblica et de YouVersion).
-const VERSION = 'umb-2026-12-20h';
+const VERSION = 'umb-2026-12-21a';
+// Les chapitres et le lexique déjà ouverts sont gardés à part : une nouvelle version du site ne les efface pas.
+const TEXTES = 'umb-textes-1';
+const estTexte = (u) => /\/data\/(bibles\/[^/]+|strong)\/[^/]+$/.test(u.pathname);
 const COQUILLE = [
   './', 'index.html', 'manifest.webmanifest', 'config.json',
-  'js/morph.js?v=3',
+  'js/app.js?v=33', 'js/morph.js?v=3', 'css/site.css?v=27',
   'img/logo-encre.svg', 'img/logo-empile-encre.svg', 'img/symbole.svg', 'img/favicon.svg', 'img/icone-192.png', 'img/apple-touch-icon.png',
   'data/bibles/versions.json', 'data/bibles/livres.json', 'data/mots.json',
   'fonts/montserrat-latin-wght-normal.woff2', 'fonts/literata-latin-wght-normal.woff2', 'fonts/anton-latin-400-normal.woff2',
@@ -16,7 +19,7 @@ self.addEventListener('install', (e) => {
 });
 
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((cles) => Promise.all(cles.filter((k) => k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then((cles) => Promise.all(cles.filter((k) => k !== VERSION && k !== TEXTES).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
 self.addEventListener('fetch', (e) => {
@@ -34,7 +37,7 @@ self.addEventListener('fetch', (e) => {
   }
 
   // Le reste (styles, code, polices, images, textes bibliques libres) : la copie tout de suite, mise à jour en arrière-plan
-  e.respondWith(caches.open(VERSION).then(async (c) => {
+  e.respondWith(caches.open(estTexte(url) ? TEXTES : VERSION).then(async (c) => {
     const garde = await c.match(req);
     const frais = fetch(req).then((r) => { if (r.ok && !url.pathname.endsWith('.mp4')) c.put(req, r.clone()); return r; }).catch(() => garde);
     return garde || frais;

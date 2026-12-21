@@ -67,6 +67,7 @@ const IC = {
   naissance: '<path d="M12 20.5V12"/><path class="a" d="M12 12C12 8.4 9.5 6 5.5 6c0 3.6 2.5 6 6.5 6zM12 14c0-3 2.2-5 5.6-5 0 3-2.2 5-5.6 5z"/>',
   etoile: '<path class="a" d="M12 3.2l2.2 5.6 6 .3-4.6 3.8 1.6 5.8L12 15.4l-5.2 3.3 1.6-5.8-4.6-3.8 6-.3z"/>',
   voix: '<path d="M4 5h11v8H8.5L4 16.3z"/><path class="a" d="M17.5 9H20v8.3L17.5 15H11v-2"/>',
+  bouclier: '<path d="M12 3.5l7 2.6v5.4c0 4.4-2.9 7.4-7 9-4.1-1.6-7-4.6-7-9V6.1z"/><path class="a" d="M9 12l2.2 2.2L15.2 10"/>',
   omega: '<path class="a" d="M6.5 18.5h3c-2.2-1.6-3.3-3.5-3.3-5.8a5.8 5.8 0 0 1 11.6 0c0 2.3-1.1 4.2-3.3 5.8h3"/>',
 };
 const ic = (n, t = 24) => `<svg class="ic" width="${t}" height="${t}" viewBox="0 0 24 24" aria-hidden="true">${IC[n] ?? ''}</svg>`;
@@ -228,16 +229,17 @@ function animer() {
 }
 
 // ---------- Routeur ----------
+const decoder = (s) => { try { return decodeURIComponent(s); } catch { return s; } };
 function route() {
-  const h = decodeURIComponent(location.hash.replace(/^#\/?/, ''));
-  const [page, ...rest] = h.split('/');
+  // chaque morceau est décodé à part : un lien mal formé (« 50% ») ne doit jamais bloquer le site
+  const [page, ...rest] = location.hash.replace(/^#\/?/, '').split('/').map(decoder);
   arreterMeditation(); fermerFeuille(); fermerPanneau(); $('#selection').hidden = true;
   document.body.classList.toggle('lecture', page === 'bible' || page === 'recherche');
   $$('.tete-nav a, .tete-don').forEach((a) => a.classList.toggle('actif', a.dataset.nav === (page === 'recherche' ? 'bible' : page)));
-  const onglet = ['recherche'].includes(page) ? 'bible' : ['projet', 'versions', 'soutenir', 'lexique', 'strong', 'meditation'].includes(page) ? 'plus' : page;
+  const onglet = ['recherche'].includes(page) ? 'bible' : ['projet', 'versions', 'soutenir', 'lexique', 'strong', 'meditation', 'confidentialite', 'contact'].includes(page) ? 'plus' : page;
   $$('#onglets [data-onglet]').forEach((a) => { const on = a.dataset.onglet === onglet; a.classList.toggle('actif', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   document.body.classList.remove('barres-cachees');
-  const vues = { plan: pagePlan, meditation: pageMeditation, '': () => { accueil(); carteInstaller(); cartePlanAccueil(); }, bible: lecteur, recherche: recherche, strong: pageStrong, lexique: pageLexique, mots: pageMots, projet: pageProjet, soutenir: pageSoutenir, versions: pageVersions };
+  const vues = { plan: pagePlan, meditation: pageMeditation, '': () => { accueil(); carteInstaller(); cartePlanAccueil(); }, bible: lecteur, recherche: recherche, strong: pageStrong, lexique: pageLexique, mots: pageMots, projet: pageProjet, soutenir: pageSoutenir, versions: pageVersions, confidentialite: pageConfidentialite, contact: pageContact };
   (vues[page] ?? accueil)(rest);
   if (page !== 'bible') window.scrollTo(0, 0);
 }
@@ -257,8 +259,9 @@ const motDuJour = () => MOTS.filter(publie).sort((a, b) => (a.sortie === b.sorti
 function accueil() {
   const jour = motDuJour();
   const sortis = MOTS.filter(publie).sort((a, b) => (a.sortie < b.sortie ? 1 : -1));
+  const avenirNb = MOTS.length - sortis.length;
   const avenir = MOTS.filter((m) => !publie(m)).sort((a, b) => (a.sortie > b.sortie ? 1 : -1)).slice(0, 6);
-  const nbVersets = VERSIONS.reduce((a, v) => a + v.versets, 0);
+  const nbVersets = VERSIONS.filter((v) => v.id !== 'org').reduce((a, v) => a + v.versets, 0);
   const mur = 'λόγος ἀγάπη χάρις πίστις ἐλπίς ζωή φῶς εἰρήνη δόξα ἀλήθεια πνεῦμα σωτηρία καρδία ὁδός ἐκκλησία βασιλεία ἄφεσις τέκνον υἱός καινός ἄνωθεν κύριος Χριστός'.split(' ');
   app.innerHTML = `
   <section class="section heros">
@@ -290,7 +293,7 @@ function accueil() {
     <div><b>${NB_FR()}</b><span>versions françaises</span></div>
     <div><b>${(14197).toLocaleString('fr-FR')}</b><span>mots hébreux et grecs</span></div>
     <div><b>${nbVersets.toLocaleString('fr-FR')}</b><span>versets à lire et comparer</span></div>
-    <div><b>${MOTS.length}</b><span>capsules vidéo</span></div>
+    <div><b>${sortis.length}</b><span>capsules à voir, ${avenirNb} à venir</span></div>
   </div>
   <section class="section">
     <div class="contenu grille-2">
@@ -321,7 +324,7 @@ function accueil() {
     <div class="contenu apparait">
       <span class="surtitre">Soutenir</span>
       <h2 class="h2">Mettez la Parole <span class="or">à la portée de tous.</span></h2>
-      <p class="chapo">Ce site est gratuit, sans publicité. Votre don finance les capsules, la Bible en ligne et les émissions à venir.</p>
+      <p class="chapo">Ce site est gratuit, sans publicité. Priez pour lui, partagez une capsule, abonnez-vous : c’est ainsi qu’il avance.</p>
       <a class="btn btn-braise" href="#/soutenir">Je soutiens le projet</a>
     </div>
   </section>`;
@@ -787,7 +790,7 @@ function reglages() {
 const VARI = { a: '[aàâäáãå]', e: '[eéèêë]', i: '[iîïíì]', o: '[oôöóò]', u: '[uùûüú]', c: '[cç]', y: '[yÿ]', n: '[nñ]', "'": "['’]" };
 const motifMot = (w) => [...norm(w)].map((ch) => VARI[ch] ?? ch.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('');
 async function recherche(rest) {
-  const [v0, ...q0] = rest; const v0b = PAR_V[v0] ? v0 : pref.v; const v = v0b === 'org' || PAR_V[v0b]?.direct ? 'lsg' : v0b; const q = decodeURIComponent(q0.join('/'));
+  const [v0, ...q0] = rest; const v0b = PAR_V[v0] ? v0 : pref.v; const v = v0b === 'org' || PAR_V[v0b]?.direct ? 'lsg' : v0b; const q = q0.join('/');
   app.innerHTML = `<div class="lecteur"><div class="resultats" id="res"><div class="chargement">Recherche dans la ${esc(PAR_V[v].nom)}…</div></div></div>`;
   const txt = await charger(`data/bibles/${v}/recherche.txt`);
   const phrase = q.match(/^"(.+)"$/);
@@ -936,12 +939,13 @@ async function pageStrong([n]) {
 // ======================================================================
 async function pageLexique() {
   app.innerHTML = `<div class="page"><span class="surtitre">Lexique</span><h1 class="h2">Les mots <span class="or">de l’hébreu et du grec</span></h1>
-    <p class="chapo">Les 14 197 mots du dictionnaire de Strong, avec leurs traductions françaises dans la Darby. Cherchez par mot français, par mot grec ou hébreu, ou par numéro.</p>
+    <p class="chapo">Les 14 197 mots du dictionnaire de Strong. Les mots grecs les plus courants du Nouveau Testament ont déjà leur définition en français ; pour les autres, vous voyez comment la Darby les traduit. Cherchez en français, en grec, en hébreu ou par numéro.</p>
     <div class="outils-liste"><input id="lx-q" placeholder="amour, ἀγάπη, agapê, G26, H157…" aria-label="Chercher dans le lexique" autocomplete="off">
-    <div class="puces-filtre" id="lx-f"><button data-f="cap" aria-pressed="true">Avec une capsule</button><button data-f="G" aria-pressed="false">Grec</button><button data-f="H" aria-pressed="false">Hébreu</button></div></div>
+    <div class="puces-filtre" id="lx-f"><button data-f="" aria-pressed="true">Tous</button><button data-f="cap" aria-pressed="false">Avec une capsule</button><button data-f="G" aria-pressed="false">Grec</button><button data-f="H" aria-pressed="false">Hébreu</button></div></div>
+    <p class="lex-compte" id="lx-n" role="status"></p>
     <div class="lexique" id="lx"><div class="chargement"></div></div></div>`;
   const liste = await charger('data/strong/liste.json');
-  let filtre = 'cap';
+  let filtre = '';
   const lx = $('#lx'), q = $('#lx-q');
   const dessiner = () => {
     const k = norm(q.value.trim()).replace(/ς/g, 'σ');
@@ -949,10 +953,12 @@ async function pageLexique() {
     let r = liste;
     if (num) r = r.filter((e) => e[0] === num[1].toUpperCase() + num[2]);
     else if (k) r = r.filter((e) => norm(e[1]).replace(/ς/g, 'σ').includes(k) || norm(e[2]).includes(k) || norm(e[3]).split(', ').some((w) => w.startsWith(k)));
-    if (filtre === 'cap') r = r.filter((e) => MOTS_PAR_NUM[e[0]]); else r = r.filter((e) => e[0][0] === filtre);
+    if (filtre === 'cap') r = r.filter((e) => MOTS_PAR_NUM[e[0]]); else if (filtre) r = r.filter((e) => e[0][0] === filtre);
     if (k) r = [...r].sort((a, b) => b[4] - a[4]);
-    lx.innerHTML = r.slice(0, 200).map(([n, l, x, fr, c]) => `<a class="lex" href="#/strong/${n}" data-s="${n}"><span class="n">${n}</span><span class="l ${n[0] === 'H' ? 'hebreu' : 'grec'}" style="text-align:left">${esc(l)}<small>${esc(x)}</small></span><span class="f">${esc(fr)}${MOTS_PAR_NUM[n] ? ' <span class="vid">▶ capsule</span>' : ''}</span><span class="c">${c ? c.toLocaleString('fr-FR') + ' v.' : ''}</span></a>`).join('')
-      || '<p style="color:var(--clair-2)">Aucun mot. Essayez « Grec » ou « Hébreu » pour chercher dans tout le lexique.</p>';
+    else if (!filtre) r = [...r.filter((e) => MOTS_PAR_NUM[e[0]]), ...r.filter((e) => !MOTS_PAR_NUM[e[0]])];
+    $('#lx-n').textContent = r.length > 200 ? `${r.length.toLocaleString('fr-FR')} mots · les 200 premiers sont affichés, cherchez pour affiner` : r.length ? `${r.length} mot${r.length > 1 ? 's' : ''}` : '';
+    lx.innerHTML = r.slice(0, 200).map(([n, l, x, fr, c]) => `<a class="lex" href="#/strong/${n}" data-s="${n}"><span class="n">${n}</span><span class="l ${n[0] === 'H' ? 'hebreu' : 'grec'}" style="text-align:left">${esc(l)}<small>${esc(x)}</small></span><span class="f">${esc(fr)}${MOTS_PAR_NUM[n] ? ` <span class="vid">${MOTS_PAR_NUM[n].some(publie) ? '▶ capsule' : 'capsule à venir'}</span>` : ''}</span><span class="c">${c ? c.toLocaleString('fr-FR') + ' v.' : ''}</span></a>`).join('')
+      || '<p style="color:var(--clair-2)">Aucun mot trouvé. Essayez « Tous », une autre orthographe ou un numéro comme G26.</p>';
   };
   q.oninput = dessiner;
   $$('#lx-f button').forEach((b) => (b.onclick = () => { filtre = b.dataset.f; $$('#lx-f button').forEach((x) => x.setAttribute('aria-pressed', x === b)); dessiner(); }));
@@ -968,8 +974,8 @@ function brancherVignettes(racine) {
 }
 function pageMots() {
   const series = [...new Map(MOTS.map((m) => [m.serie, m.libelle])).entries()];
-  app.innerHTML = `<div class="page"><span class="surtitre">Les capsules</span><h1 class="h2">${MOTS.length} mots. <span class="or">Une minute chacun.</span></h1>
-    <p class="chapo">Chaque capsule explique un mot hébreu ou grec : son sens, un verset, et ce qu’il change pour toi. Les prochaines sortent chaque jour.</p>
+  app.innerHTML = `<div class="page"><span class="surtitre">Les capsules</span><h1 class="h2">Un mot. <span class="or">Une minute.</span></h1>
+    <p class="chapo">Chaque capsule explique un mot hébreu ou grec : son sens, un verset, et ce qu’il change pour toi. <b>${MOTS.filter(publie).length} capsules à voir</b>, ${MOTS.filter((m) => !publie(m)).length} à venir.</p>
     <div class="outils-liste"><input id="m-q" placeholder="Chercher : grâce, χάρις, Jean 3…" aria-label="Chercher une capsule" autocomplete="off"></div>
     <div class="puces-filtre" id="m-f" style="margin-bottom:26px"><button data-f="" aria-pressed="true">Toutes</button><button data-f="sortie" aria-pressed="false">Déjà sorties</button>${series.map(([s, l]) => `<button data-f="${s}" aria-pressed="false">${esc(l.replace(/ · .*/, ''))}</button>`).join('')}</div>
     <div class="grille-vignettes" id="m-g"></div></div>`;
@@ -1013,7 +1019,7 @@ function pageProjet() {
     </div>
   </div></section>
   <section class="section" style="padding-top:0"><div class="contenu">
-    <span class="surtitre">Déjà</span><h2 class="h2">${MOTS.length} capsules <span class="or">et ce n’est qu’un début.</span></h2>
+    <span class="surtitre">Déjà</span><h2 class="h2">${nbSorties} capsules publiées <span class="or">et ce n’est qu’un début.</span></h2>
     <div class="chiffres" style="margin-top:34px;border-radius:22px;border:1px solid var(--filet)">
       <div><b>${nbSorties}</b><span>capsules déjà publiées</span></div>
       <div><b>${MOTS.length - nbSorties}</b><span>prêtes, à paraître</span></div>
@@ -1030,57 +1036,88 @@ function pageProjet() {
   ${blocVision()}
   <section class="section appel-don"><div class="contenu apparait">
     <h2 class="h2">Construisons-le <span class="or">ensemble.</span></h2>
-    <p class="chapo">Chaque don fait avancer la vision : plus de capsules, une Bible plus complète, des émissions et une chaîne en continu.</p>
+    <p class="chapo">Plus de capsules, une Bible plus complète, des émissions et une chaîne en continu : votre prière et vos partages font avancer la vision.</p>
     <a class="btn btn-braise" href="#/soutenir">Soutenir le projet</a>
   </div></section>`;
   animer();
 }
-function zeffyEmbed(url) {
-  const m = String(url || '').match(/^https:\/\/www\.zeffy\.com\/(?:([a-z]{2}-[A-Za-z]{2})\/)?(?:embed\/)?(donation-form|ticketing|peer-to-peer)\/([\w-]+)/);
-  return m ? `https://www.zeffy.com/${m[1] || 'fr-CA'}/embed/${m[2]}/${m[3]}` : null;
-}
+// Pas de don en ligne sur ce site : il affiche des textes autorisés pour un usage non commercial
+// (Bible du Semeur, Darby révisée). Décision du pasteur du 21.12.2026.
+const RESEAUX = [['YouTube', 'https://www.youtube.com/@pasteurhamed'], ['Instagram', 'https://www.instagram.com/un_mot_de_la_bible/'], ['TikTok', 'https://www.tiktok.com/@hamedorouzime'], ['Facebook', 'https://www.facebook.com/1499728966553646']];
+const COURRIEL = 'info@unmotdelabible.com';
+const RESPONSABLE = 'Vessels of Honor Edmonton Society';
 function pageSoutenir() {
   app.innerHTML = `
-  <section class="bandeau-page"><div class="contenu grille-2" style="align-items:start">
-    <div><span class="surtitre">Soutenir</span>
-      <h1 class="h1">Semez <span class="or">dans la Parole.</span></h1>
-      <p class="chapo" style="margin-top:26px">« Un mot de la Bible » est gratuit pour tous, sans publicité. Il vit grâce à ceux qui croient que la Parole doit être comprise, partagée et vécue partout.</p>
-      <ul class="affecte">
-        <li><span class="ico">${ic('capsule')}</span><div><h3>Une capsule chaque jour</h3><p>Voix, musique, montage, recherche : chaque minute demande des heures de travail.</p></div></li>
-        <li><span class="ico grec">α</span><div><h3>Une Bible plus complète</h3><p>Un lexique Strong en français, de nouvelles versions sous licence, des plans de lecture.</p></div></li>
-        <li><span class="ico">${ic('emission')}</span><div><h3>Des émissions</h3><p>Tournages, invités, séries sur les personnages et les lieux de la Bible.</p></div></li>
-        <li><span class="ico">${ic('chaine')}</span><div><h3>Une chaîne 24 h sur 24</h3><p>Une chaîne en ligne qui diffuse la Parole jour et nuit, partout dans le monde.</p></div></li>
-      </ul>
-    </div>
-    <div class="don-carte" id="don">
-      <h3>Faire un don</h3>
-      <div class="frequence" style="margin-top:20px"><button data-fq="1" aria-pressed="false">Une fois</button><button data-fq="m" aria-pressed="true">Chaque mois</button></div>
-      <div class="montants">${[10, 25, 50, 100, 250].map((m, i) => `<button data-m="${m}" aria-pressed="${i === 1}">${m} $</button>`).join('')}<button data-m="autre" aria-pressed="false">Autre</button></div>
-      <button class="btn btn-braise" id="don-go">Je donne 25 $ par mois</button>
-      <p class="avis" hidden id="don-avis">Le don en ligne ouvre très bientôt. Merci de votre générosité : revenez dans quelques jours, ou suivez-nous pour être prévenu.</p>
-      <p class="note">Paiement sécurisé. Vous pourrez arrêter un don mensuel à tout moment.</p>
+  <section class="bandeau-page"><div class="contenu">
+    <span class="surtitre">Soutenir</span>
+    <h1 class="h1">Portez la Parole <span class="or">avec nous.</span></h1>
+    <p class="chapo" style="margin-top:26px">« Un mot de la Bible » est gratuit pour tous, sans publicité. Il avance grâce à ceux qui prient, qui partagent et qui en parlent autour d’eux.</p>
+    <div class="cartes-3">
+      <div class="carte"><div class="ico">${ic('prier', 28)}</div><h2 class="h-carte">Priez</h2><p>Pour que chaque capsule touche un cœur et ouvre la Bible à quelqu’un.</p><a class="lien-fleche" href="#/meditation/theme/priere">Méditer sur la prière</a></div>
+      <div class="carte"><div class="ico">${ic('partager', 28)}</div><h2 class="h-carte">Partagez</h2><p>Envoyez ce site ou une capsule à quelqu’un qui en a besoin.</p><button class="btn btn-braise" id="so-partager">Partager le site</button></div>
+      <div class="carte"><div class="ico">${ic('abonner', 28)}</div><h2 class="h-carte">Abonnez-vous</h2><p>Chaque abonné aide la Parole à aller plus loin.</p><p class="so-reseaux">${RESEAUX.map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join('')}</p></div>
     </div>
   </div></section>
   <section class="section" style="padding-top:0"><div class="contenu">
-    <span class="surtitre">Autres façons d’aider</span><h2 class="h2">Tout le monde <span class="or">peut porter le projet.</span></h2>
-    <div class="cartes-3">
-      <div class="carte"><div class="ico">${ic('prier', 28)}</div><h3>Priez</h3><p>Pour que chaque capsule touche un cœur et ouvre la Bible à quelqu’un.</p></div>
-      <div class="carte"><div class="ico">${ic('partager', 28)}</div><h3>Partagez</h3><p>Envoyez une capsule à quelqu’un qui en a besoin. C’est le plus beau des cadeaux.</p></div>
-      <div class="carte"><div class="ico">${ic('abonner', 28)}</div><h3>Abonnez-vous</h3><p>Sur YouTube, Instagram, TikTok et Facebook : chaque abonné aide la Parole à aller plus loin.</p></div>
-    </div>
+    <span class="surtitre">Ce que nous construisons</span><h2 class="h2">La vision, <span class="or">pas à pas.</span></h2>
+    <ul class="affecte affecte-2">
+      <li><span class="ico">${ic('capsule')}</span><div><h3>Une capsule chaque jour</h3><p>Voix, musique, montage, recherche : chaque minute demande des heures de travail.</p></div></li>
+      <li><span class="ico grec">α</span><div><h3>Une Bible plus complète</h3><p>Un lexique Strong en français, de nouvelles versions sous licence, des parcours guidés.</p></div></li>
+      <li><span class="ico">${ic('emission')}</span><div><h3>Des émissions</h3><p>Des séries sur les personnages et les lieux de la Bible.</p></div></li>
+      <li><span class="ico">${ic('chaine')}</span><div><h3>Une chaîne 24 h sur 24</h3><p>Notre rêve : la Parole diffusée jour et nuit, partout dans le monde.</p></div></li>
+    </ul>
+    <p class="so-dons">Il n’y a pas de don en ligne sur ce site. Une question, une idée, l’envie d’aider ? <a href="#/contact">Écrivez-nous</a>.</p>
   </div></section>`;
-  let m = 25, fq = 'm';
-  const maj = () => { $('#don-go').textContent = m === 'autre' ? 'Je choisis mon montant' : `Je donne ${m} $${fq === 'm' ? ' par mois' : ''}`; };
-  $$('[data-m]').forEach((b) => (b.onclick = () => { m = b.dataset.m === 'autre' ? 'autre' : +b.dataset.m; $$('[data-m]').forEach((x) => x.setAttribute('aria-pressed', x === b)); maj(); }));
-  $$('[data-fq]').forEach((b) => (b.onclick = () => { fq = b.dataset.fq; $$('[data-fq]').forEach((x) => x.setAttribute('aria-pressed', x === b)); maj(); }));
-  $('#don-go').onclick = () => { $('#don-avis').hidden = false; };
-  const z = zeffyEmbed(CONFIG.zeffy);
-  if (z) {
-    $('#don').classList.add('don-zeffy');
-    $('#don').innerHTML = `<h3>Faire un don</h3>
-      <iframe title="Formulaire de don sécurisé (Zeffy)" src="${esc(z)}" allowpaymentrequest allow="payment" loading="lazy"></iframe>
-      <p class="note">Paiement sécurisé par Zeffy. Reçu envoyé par courriel. <a href="${esc(CONFIG.zeffy)}" target="_blank" rel="noopener">Ouvrir le formulaire dans une page</a></p>`;
-  }
+  $('#so-partager').onclick = async () => {
+    const d = { title: 'Un mot de la Bible', text: 'La Bible en français, mot à mot, et des capsules d’une minute.', url: 'https://unmotdelabible.com/' };
+    if (navigator.share) { try { await navigator.share(d); } catch {} } else copier(`${d.text}\n${d.url}`, 'Lien copié : envoyez-le à quelqu’un');
+  };
+}
+function pageContact() {
+  app.innerHTML = `<div class="page texte-page">
+    <span class="surtitre">Contact</span><h1 class="h2">Écrivez-nous.</h1>
+    <p class="chapo">Une question, une erreur à signaler, un témoignage, un sujet de prière ou un mot que vous aimeriez comprendre ?</p>
+    <p><a class="btn btn-braise" href="mailto:${COURRIEL}">${COURRIEL}</a></p>
+    <h2>Signaler une erreur</h2>
+    <p>Indiquez le passage ou le mot, la version de la Bible et ce qui ne va pas. Un lien vers la page nous aide beaucoup.</p>
+    <h2>Qui publie ce site</h2>
+    <p>« Un mot de la Bible » est animé par le pasteur Hamed Orou Zime. Le site est publié par ${RESPONSABLE}, à Edmonton, en Alberta (Canada).</p>
+    <h2>Droits et sources</h2>
+    <p>Chaque traduction a son auteur et sa licence : elles sont toutes indiquées sur la page <a href="#/versions">Les versions</a>. Si un contenu vous appartient et pose problème, écrivez-nous : nous répondrons et corrigerons.</p>
+  </div>`;
+}
+function pageConfidentialite() {
+  app.innerHTML = `<div class="page texte-page">
+    <span class="surtitre">Confidentialité</span><h1 class="h2">Ce qui est à vous <span class="or">reste à vous.</span></h1>
+    <p class="chapo">Pas de compte, pas de publicité, pas de mesure d’audience, pas de cookies de notre part. Nous ne recevons ni vos notes, ni vos prières, ni vos recherches.</p>
+    <h2>Ce qui est gardé sur votre appareil</h2>
+    <ul><li>Vos réglages de lecture et votre dernier chapitre</li><li>Votre plan de lecture et votre progression</li><li>Votre carnet de méditation et vos prières enregistrées</li><li>Une copie des pages et des chapitres déjà ouverts, pour lire sans connexion</li></ul>
+    <p>Ces données ne sont pas synchronisées. Elles disparaissent si vous effacez les données du navigateur ou si vous changez d’appareil : copiez dans un autre endroit ce qui compte pour vous.</p>
+    <h2>Le micro et la dictée</h2>
+    <p>Quand vous touchez le micro pendant une méditation, votre voix est enregistrée sur votre appareil seulement.</p>
+    <p>La dictée, qui écrit vos paroles, est un service de votre navigateur. Selon l’appareil, <b>votre voix peut être envoyée à Google, à Apple ou à un autre fournisseur</b> pour être transformée en texte. La dictée est éteinte au départ : c’est vous qui la choisissez, avant chaque méditation. Vous pouvez aussi écrire vos notes au clavier.</p>
+    <h2>Les services que le site utilise</h2>
+    <ul>
+      <li><b>GitHub Pages</b> héberge le site et les vidéos. Comme tout hébergeur, il reçoit votre adresse IP.</li>
+      <li><b>YouVersion</b> fournit la Bible du Semeur et la lecture audio. Votre navigateur s’y connecte à l’ouverture du site, puis lui demande les chapitres que vous lisez dans cette version ou que vous écoutez.</li>
+    </ul>
+    <p>Les liens vers YouTube, Instagram, TikTok, Facebook ou bible.com ouvrent des sites qui ont leurs propres règles.</p>
+    <h2>Effacer mes données</h2>
+    <p>Ce bouton efface de cet appareil vos réglages, votre plan, votre carnet et vos enregistrements.</p>
+    <p><button class="btn" id="cf-effacer">Effacer mes données</button></p>
+    <h2>Une question ?</h2>
+    <p>Écrivez à <a href="mailto:${COURRIEL}">${COURRIEL}</a>. Responsable : ${RESPONSABLE}, Edmonton (Canada).</p>
+    <p class="maj">Mise à jour : 21 décembre 2026</p>
+  </div>`;
+  $('#cf-effacer').onclick = () => {
+    const f = ouvrirFeuille(`<div class="feuille-tete"><h2>Tout effacer ?</h2></div><div class="feuille-corps"><p>Vos réglages, votre plan de lecture, votre carnet et vos prières enregistrées seront effacés de cet appareil. Cela ne peut pas être annulé.</p><div class="med-actions"><button class="btn btn-braise" id="cf-oui">Tout effacer</button><button class="btn" id="cf-non">Annuler</button></div></div>`);
+    $('#cf-non', f).onclick = fermerFeuille;
+    $('#cf-oui', f).onclick = () => {
+      Object.keys(localStorage).filter((k) => k.startsWith('umb-')).forEach((k) => localStorage.removeItem(k));
+      const fin = () => { location.hash = '#/'; location.reload(); };
+      try { const r = indexedDB.deleteDatabase('umb-meditation'); r.onsuccess = r.onerror = r.onblocked = fin; } catch { fin(); }
+    };
+  };
 }
 function pageVersions() {
   app.innerHTML = `<div class="page">
@@ -1093,7 +1130,7 @@ function pageVersions() {
       <p style="color:var(--clair-2);margin:10px 0 0">Les traductions récentes appartiennent à leurs éditeurs. Elles pourront rejoindre ce site avec leur accord :</p>
       <ul><li>Segond 21</li><li>Nouvelle Édition de Genève (NEG 1979)</li><li>La Colombe</li><li>Nouvelle Bible Segond (NBS)</li>${PAR_V.bds ? '' : '<li>Bible du Semeur</li>'}<li>Parole de Vie</li><li>Bible en français courant</li><li>Traduction œcuménique (TOB)</li><li>Bible de Jérusalem</li><li>Nouvelle Français courant</li></ul>
     </div>
-    <p style="color:var(--clair-3);font-size:.85rem;margin-top:28px">Numéros Strong de la Darby : module SWORD FreJND (CrossWire). Dictionnaire de Strong (1890) : Open Scriptures, CC BY-SA. Néo-Crampon Libre : © 2022 Fraternité de Tibériade, CC BY-SA 4.0.</p>
+    <p style="color:var(--clair-3);font-size:.85rem;margin-top:28px">Texte hébreu et grec mot à mot : STEPBible (Tyndale House, Cambridge), CC BY 4.0. Numéros Strong de la Darby : module SWORD FreJND (CrossWire). Darby révisée : © Bibles et Publications Chrétiennes, CC BY-NC-ND 4.0, texte non modifié. Dictionnaire de Strong (1890) : Open Scriptures, CC BY-SA. Néo-Crampon Libre : © 2022 Fraternité de Tibériade, CC BY-SA 4.0.</p>
   </div>`;
 }
 
@@ -1145,7 +1182,9 @@ function menuPlus() {
       <a class="ligne-menu" href="#/lexique"><span class="pastille-ico">${ic('lexique')}</span><span><b>Lexique grec et hébreu</b><small>Les mots de Strong, en français</small></span></a>
       <a class="ligne-menu" href="#/projet"><span class="pastille-ico">${ic('projet')}</span><span><b>Le projet</b><small>La vision et ce qui arrive</small></span></a>
       <a class="ligne-menu" href="#/versions"><span class="pastille-ico">${ic('versions')}</span><span><b>Les versions</b><small>${NB_FR()} Bibles françaises et leurs sources</small></span></a>
-      <a class="ligne-menu" href="#/soutenir"><span class="pastille-ico">${ic('soutenir')}</span><span><b>Soutenir</b><small>Porter le projet avec nous</small></span></a>
+      <a class="ligne-menu" href="#/soutenir"><span class="pastille-ico">${ic('soutenir')}</span><span><b>Soutenir</b><small>Prier, partager, s’abonner</small></span></a>
+      <a class="ligne-menu" href="#/contact"><span class="pastille-ico">${ic('voix')}</span><span><b>Contact</b><small>Une question, une erreur, un témoignage</small></span></a>
+      <a class="ligne-menu" href="#/confidentialite"><span class="pastille-ico">${ic('bouclier')}</span><span><b>Confidentialité</b><small>Ce qui reste sur votre appareil</small></span></a>
       <div class="reseaux-menu">
         <a href="https://www.youtube.com/@pasteurhamed" target="_blank" rel="noopener">YouTube</a><a href="https://www.instagram.com/un_mot_de_la_bible/" target="_blank" rel="noopener">Instagram</a><a href="https://www.tiktok.com/@hamedorouzime" target="_blank" rel="noopener">TikTok</a><a href="https://www.facebook.com/1499728966553646" target="_blank" rel="noopener">Facebook</a>
       </div>
@@ -1495,7 +1534,7 @@ async function pageMeditation(rest) {
   app.innerHTML = `<div class="page med-accueil">
     <span class="surtitre">Méditation guidée</span>
     <h1 class="h2">Méditer, c’est <span class="or">laisser un verset descendre.</span></h1>
-    <p class="chapo">Un passage au centre, le reste qui s’efface, une musique douce. Sept étapes pour lire, s’arrêter sur un mot, se poser les bonnes questions, puis répondre à Dieu. Vos notes et vos prières enregistrées restent sur cet appareil.</p>
+    <p class="chapo">Un passage au centre, le reste qui s’efface, une musique douce. Sept étapes pour lire, s’arrêter sur un mot, se poser les bonnes questions, puis répondre à Dieu. Vos notes et vos prières enregistrées restent sur cet appareil. <a href="#/confidentialite">En savoir plus</a></p>
     <ol class="med-etapes">${MED_ETAPES.map((e, i) => `<li><span>${i + 1}</span><b>${e.titre}</b></li>`).join('')}</ol>
     <h2 class="med-h">Chercher un verset</h2>
     <div class="chercheur med-chercheur"><form class="cv-champ" role="search">${ICO.loupe}<input name="q" placeholder="Jean 3.16, ou les mots du verset" aria-label="Chercher le verset à méditer" autocomplete="off" enterkeyhint="search"></form><div class="cv-liste" aria-live="polite"></div></div>
@@ -1552,13 +1591,15 @@ async function preparerMeditation([v0, code, c0, plage]) {
   const f = ouvrirFeuille(`<div class="feuille-tete"><h2>${esc(refTxt(code, c, vs))}</h2><button class="ico-btn" id="mp-x" aria-label="Fermer">${ICO.x}</button></div>
     <div class="feuille-corps"><p class="med-prep-txt">Combien de temps voulez-vous y consacrer ?</p>
     <div class="med-durees">${[5, 10, 15, 20].map((m) => `<button class="choix-carte${m === 10 ? ' actif' : ''}" data-min="${m}"><b>${m} min</b></button>`).join('')}</div>
-    <label class="interrupteur"><input type="checkbox" id="mp-musique" checked><span></span> Musique douce</label>
+    <label class="interrupteur"><input type="checkbox" id="mp-musique" checked><span>Musique douce</span></label>
+    ${window.SpeechRecognition || window.webkitSpeechRecognition ? `<label class="interrupteur"><input type="checkbox" id="mp-dictee"${pref.dictee ? ' checked' : ''}><span>Écrire mes paroles quand je parle<small>Votre navigateur peut envoyer votre voix à son service de dictée (Google, Apple…). Sinon, elle est seulement enregistrée ici.</small></span></label>` : ''}
     <p class="note-locale">Le téléphone en silencieux, les notifications coupées : c’est votre temps avec Dieu.</p>
     <button class="btn btn-braise grand-btn" id="mp-go">Commencer</button></div>`);
   let minutes = 10;
   $$('[data-min]', f).forEach((x) => (x.onclick = () => { minutes = +x.dataset.min; $$('[data-min]', f).forEach((y) => y.classList.toggle('actif', y === x)); }));
   $('#mp-x', f).onclick = () => { fermerFeuille(); history.replaceState(null, '', '#/meditation'); };
   $('#mp-go', f).onclick = async () => {
+    pref.dictee = !!$('#mp-dictee', f)?.checked; sauver();
     const musique = $('#mp-musique', f).checked ? creerMusique() : null; musique?.monter(); fermerFeuille();
     const livre = await livreJSON(v, code, c); const ch = livre[c - 1] ?? [];
     const texte = vs.map((k) => plat(ch[k - 1])).filter(Boolean).join(' ');
@@ -1715,7 +1756,7 @@ function lancerMeditation({ v, code, c, vs, texte, avant, apres, minutes, musiqu
     m.musique.ctx.resume?.();
     const on = ev.currentTarget.getAttribute('aria-pressed') !== 'true'; ev.currentTarget.setAttribute('aria-pressed', on); on ? m.musique.monter() : m.musique.couper(); toast(on ? 'Musique activée' : 'Musique coupée');
   };
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const SR = pref.dictee ? window.SpeechRecognition || window.webkitSpeechRecognition : null; // dictée : seulement si la personne l’a choisie
   const arreterMicro = () => { m.dicteeOn = false; try { m.dictee?.stop(); } catch {} if (m.rec?.state === 'recording') m.rec.stop(); else finMicro(); };
   const finMicro = () => { const b = E('#md-rec'); if (!b) return; b.setAttribute('aria-pressed', 'false'); b.classList.remove('rec'); E('#md-rec-t').textContent = ''; E('#md-dictee').hidden = true; m.musique?.baisser(1); sauverNote(); };
   const ajouterTexte = (txt) => {
