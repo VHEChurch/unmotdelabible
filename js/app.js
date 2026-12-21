@@ -1,4 +1,6 @@
 import { morphFr } from './morph.js?v=3';
+import { creerAdresses, TITRES, titreComplet, SITE } from './adresses.js?v=1';
+import { pageCapsule, pageLivres, capsulesDuChapitre, videoWeb } from './gabarits.js?v=1';
 // Un mot de la Bible · site
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -9,6 +11,8 @@ const app = $('#app');
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 addEventListener('scroll', () => document.getElementById('tete')?.classList.toggle('ombre', scrollY > 8), { passive: true });
 const AUJ = new Date().toLocaleDateString('fr-CA');
+// image absente : on la cache, sans code dans les pages (politique de sécurité)
+document.addEventListener('error', (e) => { if (e.target?.tagName === 'IMG') e.target.style.opacity = 0; }, true);
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 const dateFr = (d) => { const [a, m, j] = d.split('-').map(Number); return `${j === 1 ? '1er' : j} ${MOIS[m - 1]} ${a}`; };
 const ICO = {
@@ -71,17 +75,21 @@ const IC = {
   omega: '<path class="a" d="M6.5 18.5h3c-2.2-1.6-3.3-3.5-3.3-5.8a5.8 5.8 0 0 1 11.6 0c0 2.3-1.1 4.2-3.3 5.8h3"/>',
 };
 const ic = (n, t = 24) => `<svg class="ic" width="${t}" height="${t}" viewBox="0 0 24 24" aria-hidden="true">${IC[n] ?? ''}</svg>`;
-const publie = (m) => m.video && m.sortie <= AUJ;
-// Versions web légères, servies en video/mp4 (lisibles sur iPhone) ; l'original reste en secours
-const videoWeb = (u) => 'https://vhechurch.github.io/unmotdelabible-videos/v/' + u.split('/').pop();
+const publie = (m) => !!m.video; // le site ne reçoit que les capsules déjà sorties (outils/pages.mjs)
+let AVENIR = { nb: 0 };
 
 async function init() {
-  [VERSIONS, LIVRES, MOTS, CONFIG] = await Promise.all([charger('data/bibles/versions.json'), charger('data/bibles/livres.json'), charger('data/mots.json'), charger('config.json').catch(() => ({}))]);
+  let caps, strong;
+  [VERSIONS, LIVRES, caps, CONFIG, strong] = await Promise.all([charger('data/bibles/versions.json'), charger('data/bibles/livres.json'), charger('data/capsules.json'), charger('config.json').catch(() => ({})), charger('data/adresses-strong.json').catch(() => ({}))]);
+  MOTS = caps.capsules; AVENIR = caps.avenir ?? AVENIR;
+  ({ versURL, lireURL } = creerAdresses(LIVRES, { strong, capsules: MOTS, themes: MED_THEMES.map((t) => t.id) }));
   if (CONFIG.youversion) { const bds = await versionSemeur().catch(() => null); if (bds) VERSIONS = [...VERSIONS, bds]; }
   PAR_V = Object.fromEntries(VERSIONS.map((v) => [v.id, v]));
   PAR_L = Object.fromEntries(LIVRES.map((l) => [l.code, l]));
   for (const m of MOTS) for (const n of m.strong) (MOTS_PAR_NUM[n] ??= []).push(m);
-  window.addEventListener('hashchange', route);
+  window.addEventListener('popstate', route);
+  window.addEventListener('hashchange', () => { if (location.hash.startsWith('#/')) route(); }); // ancien lien collé dans la barre d'adresse
+  suivreLiens();
   route();
 }
 
@@ -229,38 +237,94 @@ function animer() {
 }
 
 // ---------- Routeur ----------
-const decoder = (s) => { try { return decodeURIComponent(s); } catch { return s; } };
+// Dans le code, une page s'appelle « #/bible/lsg/JHN/3 » ; à l'écran, c'est « /bible/lsg/jean/3/ » (js/adresses.js).
+let versURL = (r) => r, lireURL = null, premiere = true;
+const vraie = (h) => (h?.startsWith('#/') ? versURL(h) : h);
+function suivreLiens() {
+  // 1. les liens écrits « #/… » reçoivent leur vraie adresse (copie, nouvel onglet, partage)
+  const corriger = (n) => { if (n.nodeType !== 1) return; if (n.matches('a[href^="#/"]')) n.setAttribute('href', versURL(n.getAttribute('href'))); n.querySelectorAll('a[href^="#/"]').forEach((a) => a.setAttribute('href', versURL(a.getAttribute('href')))); };
+  corriger(document.body);
+  new MutationObserver((l) => l.forEach((m) => (m.type === 'attributes' ? corriger(m.target) : m.addedNodes.forEach(corriger)))).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['href'] });
+  // 2. un clic change de page sans recharger le site
+  document.addEventListener('click', (e) => {
+    const p = e.target.closest?.('[data-partager]'); if (p) { partager(p.dataset.partager); return; }
+    if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const a = e.target.closest?.('a[href]'); if (!a || a.target || a.hasAttribute('download')) return;
+    if (a.classList.contains('saut')) { e.preventDefault(); app.focus(); app.scrollIntoView(); return; }
+    const u = new URL(a.href, location.href); if (u.origin !== location.origin || /\.[a-z0-9]{2,5}$/i.test(u.pathname)) return;
+    e.preventDefault(); allerURL(u.pathname + u.search + u.hash);
+  });
+}
+function allerURL(u) { if (u !== location.pathname + location.search + location.hash) history.pushState(null, '', u); route(); }
+async function partager(chemin) {
+  const d = { title: document.title, url: SITE + chemin };
+  if (navigator.share) { try { await navigator.share(d); } catch {} } else copier(d.url, 'Lien copié : envoyez-le à quelqu’un');
+}
+// Titre, adresse officielle et consigne pour Google de la page affichée
+function entete(cle, args, { index = true } = {}) {
+  const [t, d] = (TITRES[cle] ?? TITRES.autre)(...(args ?? []));
+  document.title = titreComplet(t);
+  const meta = (s, attr, v) => { const e = document.head.querySelector(s); if (e) e.setAttribute(attr, v); };
+  const u = SITE + location.pathname;
+  meta('meta[name="description"]', 'content', d); meta('meta[property="og:title"]', 'content', t); meta('meta[property="og:description"]', 'content', d); meta('meta[property="og:url"]', 'content', u);
+  meta('link[rel="canonical"]', 'href', u); meta('meta[name="robots"]', 'content', index ? 'index, follow, max-image-preview:large' : 'noindex, follow');
+}
 function route() {
-  // chaque morceau est décodé à part : un lien mal formé (« 50% ») ne doit jamais bloquer le site
-  const [page, ...rest] = location.hash.replace(/^#\/?/, '').split('/').map(decoder);
+  // un lien mal formé (« 50% ») ne doit jamais bloquer le site : le décodage protégé est dans adresses.js
+  const lu = lireURL(location);
+  if (lu.ancien) { history.replaceState(null, '', versURL('#/' + lu.route.map(encodeURIComponent).join('/'))); return route(); }
+  const [page, ...rest] = lu.route;
+  const debut = premiere; premiere = false; // la page fabriquée à l'avance est déjà à l'écran
+  if (!debut) delete app.dataset.fabrique;
   arreterMeditation(); fermerFeuille(); fermerPanneau(); $('#selection').hidden = true;
   document.body.classList.toggle('lecture', page === 'bible' || page === 'recherche');
-  $$('.tete-nav a, .tete-don').forEach((a) => a.classList.toggle('actif', a.dataset.nav === (page === 'recherche' ? 'bible' : page)));
-  const onglet = ['recherche'].includes(page) ? 'bible' : ['projet', 'versions', 'soutenir', 'lexique', 'strong', 'meditation', 'confidentialite', 'contact'].includes(page) ? 'plus' : page;
+  $$('.tete-nav a, .tete-don').forEach((a) => a.classList.toggle('actif', a.dataset.nav === ({ recherche: 'bible', livres: 'bible', capsule: 'mots', strong: 'lexique' }[page] ?? page)));
+  const onglet = ['recherche'].includes(page) ? 'bible' : ['projet', 'versions', 'soutenir', 'lexique', 'strong', 'meditation', 'confidentialite', 'contact'].includes(page) ? 'plus' : page === 'capsule' ? 'mots' : page === 'livres' ? 'bible' : page;
   $$('#onglets [data-onglet]').forEach((a) => { const on = a.dataset.onglet === onglet; a.classList.toggle('actif', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   document.body.classList.remove('barres-cachees');
-  const vues = { plan: pagePlan, meditation: pageMeditation, '': () => { accueil(); carteInstaller(); cartePlanAccueil(); }, bible: lecteur, recherche: recherche, strong: pageStrong, lexique: pageLexique, mots: pageMots, projet: pageProjet, soutenir: pageSoutenir, versions: pageVersions, confidentialite: pageConfidentialite, contact: pageContact };
-  (vues[page] ?? accueil)(rest);
+  const vues = { livres: pageTousLivres, capsule: pageUneCapsule, introuvable: pageIntrouvable, plan: pagePlan, meditation: pageMeditation, '': () => { accueil(); carteInstaller(); cartePlanAccueil(); }, bible: lecteur, recherche: recherche, strong: pageStrong, lexique: pageLexique, mots: pageMots, projet: pageProjet, soutenir: pageSoutenir, versions: pageVersions, confidentialite: pageConfidentialite, contact: pageContact };
+  const T = { '': 'accueil', bible: null, livres: null, capsule: null, strong: null, recherche: 'bible', introuvable: 'autre' };
+  if (page === 'mots') entete('mots', [MOTS.length]);
+  else if (page === 'meditation' && rest[0] === 'theme') { const t = MED_THEMES.find((x) => x.id === rest[1]); if (t) entete('theme', [t]); }
+  else if (!(page in T)) entete(page, [], { index: !rest.length });
+  else if (T[page]) entete(T[page], [], { index: page === '' });
+  (vues[page] ?? pageIntrouvable)(rest);
   if (page !== 'bible') window.scrollTo(0, 0);
 }
-const aller = (h) => { if (location.hash === h) route(); else location.hash = h; };
+const aller = (h) => allerURL(vraie(h));
+function pageIntrouvable() {
+  app.innerHTML = `<div class="page texte-page"><span class="surtitre">Page introuvable</span><h1 class="h2">Ce chemin <span class="or">ne mène nulle part.</span></h1><p class="chapo">L’adresse est peut-être incomplète. Cherchez un verset, ou repartez de l’accueil.</p><p><a class="btn btn-braise" href="#/">Accueil</a> <a class="btn" href="#/bible">Ouvrir la Bible</a></p></div>`;
+}
+function pageTousLivres([v]) {
+  const ver = PAR_V[v]; if (!ver) return pageIntrouvable();
+  entete('livres', [ver.nom], { index: v === 'lsg' });
+  app.innerHTML = pageLivres(ver, LIVRES, (r) => versURL(r));
+}
+async function pageUneCapsule([id]) {
+  const m = MOTS.find((x) => x.id === id); if (!m) { entete('autre', [], { index: false }); return pageIntrouvable(); }
+  entete('capsule', [m]);
+  if (app.dataset.fabrique) return; // déjà affichée, avec le même gabarit
+  app.innerHTML = '<div class="page"><div class="chargement"></div></div>';
+  const [textes, liste] = await Promise.all([charger('data/capsules-textes.json').catch(() => ({})), charger('data/strong/gloses.json').catch(() => ({}))]);
+  const mots = []; for (const n of m.strong) { const f = await fiche(n).catch(() => null); if (f) mots.push({ n, l: f.l, g: f.g ?? liste[n] ?? '' }); }
+  if (!location.pathname.includes(m.slug)) return;
+  const i = MOTS.indexOf(m);
+  app.innerHTML = pageCapsule(m, { texte: textes[m.id] ?? [], url: (r) => versURL(r), mots, autres: capsulesProches(m), prec: MOTS[i - 1], suiv: MOTS[i + 1] });
+}
+const capsulesProches = (m) => { const i = MOTS.indexOf(m); return [...MOTS.slice(i + 1), ...MOTS.slice(0, i).reverse()].slice(0, 4); };
 
 // ======================================================================
 // ACCUEIL
 // ======================================================================
 function vignette(m) {
-  const ok = publie(m);
-  return `<a class="vignette${ok ? '' : ' verrou'}" href="#/mots" data-mot="${m.id}">
-    <img src="media/affiches/${m.id.toLowerCase()}.jpg" alt="" loading="lazy" onerror="this.style.opacity=0">
-    ${ok ? '' : `<span class="pastille bientot">${dateFr(m.sortie)}</span>`}
+  return `<a class="vignette" href="#/capsule/${m.id}">
+    <img src="media/affiches/${m.id.toLowerCase()}.jpg" alt="" loading="lazy">
     <span class="bas"><span class="grec">${esc(m.mot)}</span><small>${esc(m.sens)}</small></span></a>`;
 }
 const motDuJour = () => MOTS.filter(publie).sort((a, b) => (a.sortie === b.sortie ? (a.id < b.id ? 1 : -1) : a.sortie < b.sortie ? 1 : -1))[0];
 function accueil() {
   const jour = motDuJour();
   const sortis = MOTS.filter(publie).sort((a, b) => (a.sortie < b.sortie ? 1 : -1));
-  const avenirNb = MOTS.length - sortis.length;
-  const avenir = MOTS.filter((m) => !publie(m)).sort((a, b) => (a.sortie > b.sortie ? 1 : -1)).slice(0, 6);
   const nbVersets = VERSIONS.filter((v) => v.id !== 'org').reduce((a, v) => a + v.versets, 0);
   const mur = 'λόγος ἀγάπη χάρις πίστις ἐλπίς ζωή φῶς εἰρήνη δόξα ἀλήθεια πνεῦμα σωτηρία καρδία ὁδός ἐκκλησία βασιλεία ἄφεσις τέκνον υἱός καινός ἄνωθεν κύριος Χριστός'.split(' ');
   app.innerHTML = `
@@ -293,7 +357,7 @@ function accueil() {
     <div><b>${NB_FR()}</b><span>versions françaises</span></div>
     <div><b>${(14197).toLocaleString('fr-FR')}</b><span>mots hébreux et grecs</span></div>
     <div><b>${nbVersets.toLocaleString('fr-FR')}</b><span>versets à lire et comparer</span></div>
-    <div><b>${sortis.length}</b><span>capsules à voir, ${avenirNb} à venir</span></div>
+    <div><b>${sortis.length}</b><span>capsules à voir, ${AVENIR.nb} à venir</span></div>
   </div>
   <section class="section">
     <div class="contenu grille-2">
@@ -316,7 +380,7 @@ function accueil() {
         <div><span class="surtitre">Les capsules</span><h2 class="h2">Un mot. Une minute.</h2></div>
         <a class="lien-fleche" href="#/mots">Toutes les capsules</a>
       </div>
-      <div class="rail" style="margin-top:28px">${sortis.slice(0, 10).map(vignette).join('')}${avenir.map(vignette).join('')}</div>
+      <div class="rail" style="margin-top:28px">${sortis.slice(0, 16).map(vignette).join('')}</div>
     </div>
   </section>
   ${blocVision()}
@@ -331,7 +395,6 @@ function accueil() {
   $('#f-heros').addEventListener('submit', (e) => { e.preventDefault(); chercherGlobal(e.target.q.value); });
   $$('.exemples button').forEach((b) => b.addEventListener('click', () => chercherGlobal(b.dataset.q)));
   $('#carte-jour .jouer')?.addEventListener('click', () => ouvrirCapsule(jour));
-  brancherVignettes(app);
   demoAccueil();
   animer();
 }
@@ -373,7 +436,7 @@ async function chercherGlobal(q) {
 let LEC = null; // état du chapitre affiché
 async function lecteur(rest) {
   let [v, code, c, vs] = rest;
-  if (!v || !PAR_V[v]) { aller(`#/bible/${pref.v}/${pref.livre}/${pref.chap}`); return; }
+  if (!v || !PAR_V[v]) { history.replaceState(null, '', versURL(`#/bible/${pref.v}/${pref.livre}/${pref.chap}`)); route(); return; }
   const ver = PAR_V[v];
   if (!code || !livreDe(code)) code = pref.livre;
   if (!ver.livres[code]) code = Object.keys(ver.livres).includes(pref.livre) ? pref.livre : Object.keys(ver.livres)[0];
@@ -384,8 +447,10 @@ async function lecteur(rest) {
   if (vs) { const m = vs.match(/^(\d+)(?:-(\d+))?$/); if (m) cible = { a: +m[1], b: +(m[2] ?? m[1]) }; }
   const memeChap = LEC && LEC.v === v && LEC.code === code && LEC.c === c && $('.lecteur');
   LEC = { v, code, c, sel: new Set(cible ? Array.from({ length: cible.b - cible.a + 1 }, (_, i) => cible.a + i) : []) };
+  entete('chapitre', [livreDe(code).nom, c, ver.nom], { index: v === 'lsg' });
   if (!memeChap) {
-    app.innerHTML = `<div class="lecteur">${barreLecteur()}<div id="texte-zone"><div class="chargement">Chargement…</div></div></div>`;
+    const deja = app.dataset.fabrique && $('#texte-zone')?.innerHTML; // le chapitre fabriqué à l'avance reste lisible pendant le chargement
+    app.innerHTML = `<div class="lecteur">${barreLecteur()}<div id="texte-zone">${deja || '<div class="chargement">Chargement…</div>'}</div></div>`;
     brancherBarre();
   }
   await rendreChapitre();
@@ -479,8 +544,9 @@ async function rendreChapitre() {
   }
   const prec = chapVoisin(-1), suiv = chapVoisin(1);
   zone.innerHTML = `<article class="page-texte${v2 ? ' double' : ''}${autres.length > 1 ? ' triple' : ''}">
-    <header class="tete-chapitre"><div class="livre-nom">${esc(l.nom)}</div><div class="num">${c}</div><div class="version">${esc(ver.nom)}${autres.length ? ` · comparée à ${autres.map((x) => esc(PAR_V[x].nom)).join(' et ')}` : ''}</div></header>
+    <header class="tete-chapitre"><h1 class="titre-chapitre"><span class="livre-nom">${esc(l.nom)}</span> <span class="num">${c}</span></h1><div class="version">${esc(ver.nom)}${autres.length ? ` · comparée à ${autres.map((x) => esc(PAR_V[x].nom)).join(' et ')}` : ''}</div></header>
     ${ch.length ? corps : '<p class="vide-livre">Ce chapitre n’existe pas dans cette version.</p>'}
+    ${capsulesDuChapitre(MOTS, code, c, (r) => versURL(r))}
     ${htmlExternes(code, c)}
     <nav class="pied-chap">${prec ? `<a href="${prec.h}">← ${esc(prec.t)}</a>` : '<span></span>'}${suiv ? `<a href="${suiv.h}">${esc(suiv.t)} →</a>` : '<span></span>'}</nav>
     <p class="credit">${esc(ver.nom)} · ${esc(ver.licence)} · ${esc(ver.credit)}${mentionDirecte(v)}${autres.map((x) => `<br>${esc(PAR_V[x].nom)} · ${esc(PAR_V[x].licence)}${PAR_V[x].direct ? ' · ' + esc(PAR_V[x].credit) + mentionDirecte(x) : ''}`).join('')}</p>
@@ -541,7 +607,7 @@ function majSelection() {
   $('#s-copier2') && ($('#s-copier2').onclick = async () => { const blocs = []; for (const x of [LEC.v, ...autres]) blocs.push(await texteCopie(x, vs)); copier(blocs.join('\n\n'), `${blocs.length} versions copiées`); });
   $('#s-toutes').onclick = () => toutesVersions(vs);
   $('#s-mediter').onclick = () => { if (vs[vs.length - 1] - vs[0] > 11) return toast('Choisissez au plus 12 versets à méditer'); aller(lienMed(versionMed(LEC.v, LEC.code), LEC.code, LEC.c, [vs[0], vs[vs.length - 1]])); };
-  $('#s-lien').onclick = () => copier(`${location.origin}${location.pathname}#/bible/${LEC.v}/${LEC.code}/${LEC.c}/${vs[0]}${vs.length > 1 ? '-' + vs[vs.length - 1] : ''}`, 'Lien copié');
+  $('#s-lien').onclick = () => copier(SITE + versURL(`#/bible/${LEC.v}/${LEC.code}/${LEC.c}/${vs[0]}${vs.length > 1 ? '-' + vs[vs.length - 1] : ''}`), 'Lien copié');
   $('#s-x').onclick = () => { LEC.sel.clear(); $$('.v.sel').forEach((x) => x.classList.remove('sel')); majSelection(); };
 }
 async function texteCopie(v, vs, { avecRef = true } = {}) {
@@ -832,10 +898,11 @@ function htmlCapsule(m) {
   return `<div class="capsule">
     <div class="entete"><img src="img/symbole.svg" alt=""><b>Un mot de la Bible</b><small>${esc(m.libelle)}</small></div>
     ${ok ? `<video controls playsinline preload="metadata" poster="${aff}"><source src="${esc(videoWeb(m.video))}" type="video/mp4"><source src="${esc(m.video)}" type="video/mp4"></video>`
-      : `<div class="affiche"><img src="${aff}" alt="" onerror="this.style.opacity=0"><div class="msg"><span class="pastille"><i></i>Bientôt</span><p style="margin:10px 0 0;font-weight:700">Cette capsule sort le ${dateFr(m.sortie)}.</p></div></div>`}
+      : `<div class="affiche"><img src="${aff}" alt=""><div class="msg"><span class="pastille"><i></i>Bientôt</span><p style="margin:10px 0 0;font-weight:700">Cette capsule sort le ${dateFr(m.sortie)}.</p></div></div>`}
     <div class="infos"><div class="sens">${esc(m.sens)}</div>
       ${m.verset ? `<p>« ${esc(m.verset.texte)} »</p><p class="ref">${esc(m.verset.ref)}</p>` : ''}
       ${m.orateur ? `<p style="font-family:var(--sans);font-size:.82rem;color:var(--clair-3)">Extrait : ${esc(m.orateur)}${m.eglise ? ' · ' + esc(m.eglise) : ''}</p>` : ''}
+      <p class="cap-lien"><a class="lien-fleche" href="#/capsule/${m.id}">Ouvrir la page de la capsule</a></p>
     </div></div>`;
 }
 function origineFr(o) {
@@ -921,11 +988,13 @@ function ouvrirCapsule(m) {
 }
 async function pageStrong([n]) {
   n = (n || '').toUpperCase().replace(/^([GH])0*/, '$1');
-  app.innerHTML = `<div class="page"><a class="lien-fleche" href="#/lexique" style="flex-direction:row-reverse">Lexique</a><div id="ps" style="max-width:760px;margin:28px auto 0"><div class="chargement"></div></div></div>`;
-  const f = await fiche(n);
-  const ps = $('#ps');
+  const deja = app.dataset.fabrique && $('#ps')?.innerHTML;
+  app.innerHTML = `<div class="page"><a class="lien-fleche" href="#/lexique" style="flex-direction:row-reverse">Lexique</a><div id="ps" style="max-width:760px;margin:28px auto 0">${deja || '<div class="chargement"></div>'}</div></div>`;
+  const f = await fiche(n).catch(() => null);
+  const ps = $('#ps'); if (!ps) return;
+  entete(f ? 'strong' : 'autre', f ? [n, f] : [], { index: !!f?.df });
   if (!f) { ps.innerHTML = '<p>Ce numéro Strong n’existe pas.</p>'; return; }
-  ps.innerHTML = `<span class="surtitre">${n} · ${n[0] === 'H' ? 'Hébreu' : 'Grec'}</span>` + (await htmlFiche(n));
+  ps.innerHTML = `<span class="surtitre">${n} · ${n[0] === 'H' ? 'Hébreu' : 'Grec'}</span>` + (await htmlFiche(n)).replace(/<div class="p-lemme/, '<h1 class="p-lemme').replace('</div>', '</h1>');
   // tous les versets mémorisés
   if (f.r.length > 12) {
     const plus = $('.refs-plus', ps);
@@ -957,7 +1026,7 @@ async function pageLexique() {
     if (k) r = [...r].sort((a, b) => b[4] - a[4]);
     else if (!filtre) r = [...r.filter((e) => MOTS_PAR_NUM[e[0]]), ...r.filter((e) => !MOTS_PAR_NUM[e[0]])];
     $('#lx-n').textContent = r.length > 200 ? `${r.length.toLocaleString('fr-FR')} mots · les 200 premiers sont affichés, cherchez pour affiner` : r.length ? `${r.length} mot${r.length > 1 ? 's' : ''}` : '';
-    lx.innerHTML = r.slice(0, 200).map(([n, l, x, fr, c]) => `<a class="lex" href="#/strong/${n}" data-s="${n}"><span class="n">${n}</span><span class="l ${n[0] === 'H' ? 'hebreu' : 'grec'}" style="text-align:left">${esc(l)}<small>${esc(x)}</small></span><span class="f">${esc(fr)}${MOTS_PAR_NUM[n] ? ` <span class="vid">${MOTS_PAR_NUM[n].some(publie) ? '▶ capsule' : 'capsule à venir'}</span>` : ''}</span><span class="c">${c ? c.toLocaleString('fr-FR') + ' v.' : ''}</span></a>`).join('')
+    lx.innerHTML = r.slice(0, 200).map(([n, l, x, fr, c]) => `<a class="lex" href="#/strong/${n}" data-s="${n}"><span class="n">${n}</span><span class="l ${n[0] === 'H' ? 'hebreu' : 'grec'}" style="text-align:left">${esc(l)}<small>${esc(x)}</small></span><span class="f">${esc(fr)}${MOTS_PAR_NUM[n] ? ' <span class="vid">▶ capsule</span>' : ''}</span><span class="c">${c ? c.toLocaleString('fr-FR') + ' v.' : ''}</span></a>`).join('')
       || '<p style="color:var(--clair-2)">Aucun mot trouvé. Essayez « Tous », une autre orthographe ou un numéro comme G26.</p>';
   };
   q.oninput = dessiner;
@@ -969,28 +1038,24 @@ async function pageLexique() {
 // ======================================================================
 // CAPSULES
 // ======================================================================
-function brancherVignettes(racine) {
-  racine.addEventListener('click', (e) => { const a = e.target.closest('[data-mot]'); if (!a) return; e.preventDefault(); ouvrirCapsule(MOTS.find((m) => m.id === a.dataset.mot)); });
-}
 function pageMots() {
   const series = [...new Map(MOTS.map((m) => [m.serie, m.libelle])).entries()];
   app.innerHTML = `<div class="page"><span class="surtitre">Les capsules</span><h1 class="h2">Un mot. <span class="or">Une minute.</span></h1>
-    <p class="chapo">Chaque capsule explique un mot hébreu ou grec : son sens, un verset, et ce qu’il change pour toi. <b>${MOTS.filter(publie).length} capsules à voir</b>, ${MOTS.filter((m) => !publie(m)).length} à venir.</p>
+    <p class="chapo">Chaque capsule explique un mot hébreu ou grec : son sens, un verset, et ce qu’il change pour toi. <b>${MOTS.length} capsules à voir</b>, une nouvelle chaque jour, ${AVENIR.nb} à venir.</p>
     <div class="outils-liste"><input id="m-q" placeholder="Chercher : grâce, χάρις, Jean 3…" aria-label="Chercher une capsule" autocomplete="off"></div>
-    <div class="puces-filtre" id="m-f" style="margin-bottom:26px"><button data-f="" aria-pressed="true">Toutes</button><button data-f="sortie" aria-pressed="false">Déjà sorties</button>${series.map(([s, l]) => `<button data-f="${s}" aria-pressed="false">${esc(l.replace(/ · .*/, ''))}</button>`).join('')}</div>
+    <div class="puces-filtre" id="m-f" style="margin-bottom:26px"><button data-f="" aria-pressed="true">Toutes</button>${series.map(([s, l]) => `<button data-f="${s}" aria-pressed="false">${esc(l.replace(/ · .*/, ''))}</button>`).join('')}</div>
     <div class="grille-vignettes" id="m-g"></div></div>`;
   let f = '';
   const g = $('#m-g'), q = $('#m-q');
   const dessiner = () => {
     const k = norm(q.value.trim());
-    let r = MOTS.filter((m) => !f || (f === 'sortie' ? publie(m) : m.serie === f));
+    let r = MOTS.filter((m) => !f || m.serie === f);
     if (k) r = r.filter((m) => [m.mot, m.translit, m.sens, m.verset?.ref, m.verset?.texte, m.orateur].some((x) => norm(x).includes(k)));
-    r = [...r].sort((a, b) => (publie(a) !== publie(b) ? (publie(a) ? -1 : 1) : a.sortie < b.sortie ? (publie(a) ? 1 : -1) : (publie(a) ? -1 : 1)));
+    r = [...r].sort((a, b) => (a.sortie < b.sortie ? 1 : -1));
     g.innerHTML = r.map(vignette).join('') || '<p style="color:var(--clair-2)">Aucune capsule.</p>';
   };
   q.oninput = dessiner;
   $$('#m-f button').forEach((b) => (b.onclick = () => { f = b.dataset.f; $$('#m-f button').forEach((x) => x.setAttribute('aria-pressed', x === b)); dessiner(); }));
-  brancherVignettes(g);
   dessiner();
 }
 
@@ -1022,7 +1087,7 @@ function pageProjet() {
     <span class="surtitre">Déjà</span><h2 class="h2">${nbSorties} capsules publiées <span class="or">et ce n’est qu’un début.</span></h2>
     <div class="chiffres" style="margin-top:34px;border-radius:22px;border:1px solid var(--filet)">
       <div><b>${nbSorties}</b><span>capsules déjà publiées</span></div>
-      <div><b>${MOTS.length - nbSorties}</b><span>prêtes, à paraître</span></div>
+      <div><b>${AVENIR.nb}</b><span>prêtes, à paraître</span></div>
       <div><b>4</b><span>réseaux chaque jour</span></div>
       <div><b>${NB_FR()}</b><span>Bibles sur ce site</span></div>
     </div>
@@ -1114,7 +1179,7 @@ function pageConfidentialite() {
     $('#cf-non', f).onclick = fermerFeuille;
     $('#cf-oui', f).onclick = () => {
       Object.keys(localStorage).filter((k) => k.startsWith('umb-')).forEach((k) => localStorage.removeItem(k));
-      const fin = () => { location.hash = '#/'; location.reload(); };
+      const fin = () => { location.href = '/'; };
       try { const r = indexedDB.deleteDatabase('umb-meditation'); r.onsuccess = r.onerror = r.onblocked = fin; } catch { fin(); }
     };
   };
@@ -1597,7 +1662,7 @@ async function preparerMeditation([v0, code, c0, plage]) {
     <button class="btn btn-braise grand-btn" id="mp-go">Commencer</button></div>`);
   let minutes = 10;
   $$('[data-min]', f).forEach((x) => (x.onclick = () => { minutes = +x.dataset.min; $$('[data-min]', f).forEach((y) => y.classList.toggle('actif', y === x)); }));
-  $('#mp-x', f).onclick = () => { fermerFeuille(); history.replaceState(null, '', '#/meditation'); };
+  $('#mp-x', f).onclick = () => { fermerFeuille(); history.replaceState(null, '', versURL('#/meditation')); };
   $('#mp-go', f).onclick = async () => {
     pref.dictee = !!$('#mp-dictee', f)?.checked; sauver();
     const musique = $('#mp-musique', f).checked ? creerMusique() : null; musique?.monter(); fermerFeuille();

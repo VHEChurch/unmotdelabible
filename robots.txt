@@ -1,0 +1,4 @@
+User-agent: *
+Disallow: /recherche/
+
+Sitemap: https://unmotdelabible.com/sitemap.xml

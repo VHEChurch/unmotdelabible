@@ -2,40 +2,87 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<base href="/">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: https:; connect-src 'self' https://api.youversion.com; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Un mot de la Bible · La Bible en français, mot à mot</title>
-<meta name="description" content="Lisez la Bible dans 16 versions françaises, avec les numéros Strong hébreux et grecs, et les capsules vidéo « Un mot de la Bible ». Chaque mot compte.">
+<meta name="description" content="Lisez la Bible dans 16 versions françaises, ouvrez chaque mot en hébreu ou en grec, et découvrez en une minute ce qu’il veut vraiment dire.">
 <meta name="theme-color" content="#FBF8F3">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Un mot">
-<meta property="og:title" content="Un mot de la Bible">
-<meta property="og:description" content="La Bible en français, mot à mot. 16 versions, le grec et l’hébreu, et des capsules vidéo. Chaque mot compte.">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://unmotdelabible.com/">
+<meta property="og:site_name" content="Un mot de la Bible">
+<meta property="og:locale" content="fr_FR">
 <meta property="og:type" content="website">
+<meta property="og:title" content="Un mot de la Bible · La Bible en français, mot à mot">
+<meta property="og:description" content="Lisez la Bible dans 16 versions françaises, ouvrez chaque mot en hébreu ou en grec, et découvrez en une minute ce qu’il veut vraiment dire.">
+<meta property="og:url" content="https://unmotdelabible.com/">
+<meta property="og:image" content="https://unmotdelabible.com/media/og/accueil.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="img/favicon-32.png" sizes="32x32">
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="css/site.css?v=27">
+<link rel="stylesheet" href="css/site.css?v=28">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"Un mot de la Bible","url":"https://unmotdelabible.com/","inLanguage":"fr","description":"Lisez la Bible dans 16 versions françaises, ouvrez chaque mot en hébreu ou en grec, et découvrez en une minute ce qu’il veut vraiment dire.","publisher":{"@type":"Organization","name":"Un mot de la Bible","url":"https://unmotdelabible.com/","logo":"https://unmotdelabible.com/img/icone-512.png","sameAs":["https://www.youtube.com/@pasteurhamed","https://www.instagram.com/un_mot_de_la_bible/","https://www.tiktok.com/@hamedorouzime","https://www.facebook.com/1499728966553646"]}}</script>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="umb-g" gradientUnits="userSpaceOnUse" x1="3" y1="21" x2="21" y2="3"><stop offset="0" stop-color="#E8461A"/><stop offset="1" stop-color="#F0A325"/></linearGradient></defs></svg>
 <a class="saut" href="#app">Aller au contenu</a>
 <header class="tete" id="tete">
-  <a class="tete-logo" href="#/" aria-label="Un mot de la Bible, accueil"><img src="img/logo-encre.svg" alt="Un mot de la Bible" width="166" height="52"></a>
+  <a class="tete-logo" href="/" aria-label="Un mot de la Bible, accueil"><img src="img/logo-encre.svg" alt="Un mot de la Bible" width="166" height="52"></a>
   <nav class="tete-nav" aria-label="Navigation principale">
-    <a href="#/projet" data-nav="projet">Le projet</a>
-    <a href="#/mots" data-nav="mots">Les capsules</a>
-    <a href="#/bible" data-nav="bible">La Bible</a>
-    <a href="#/plan" data-nav="plan">Mon plan</a>
-    <a href="#/lexique" data-nav="lexique">Lexique</a>
+    <a href="/projet/" data-nav="projet">Le projet</a>
+    <a href="/capsules/" data-nav="mots">Les capsules</a>
+    <a href="/bible/" data-nav="bible">La Bible</a>
+    <a href="/plan/" data-nav="plan">Mon plan</a>
+    <a href="/lexique/" data-nav="lexique">Lexique</a>
   </nav>
   <button class="tete-chercher" id="btn-chercher" type="button" aria-label="Chercher un verset"><svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="m13 13 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
-  <a class="btn btn-braise tete-don" href="#/soutenir" data-nav="soutenir"><span aria-hidden="true">♥</span> Soutenir</a>
+  <a class="btn btn-braise tete-don" href="/soutenir/" data-nav="soutenir"><span aria-hidden="true">♥</span> Soutenir</a>
   <button class="tete-menu" id="btn-menu" aria-label="Menu" aria-expanded="false"><span></span><span></span></button>
 </header>
-<main id="app" tabindex="-1"></main>
+<main id="app" tabindex="-1" data-fabrique="1"><section class="section heros"><div class="heros-fond"><div class="lueur"></div></div><div class="heros-in"><div><span class="surtitre">La Bible en français, mot à mot</span><h1 class="h1"><span class="ligne">Chaque mot</span><span class="ligne or">compte.</span></h1><p class="chapo">Lisez la Bible dans 16 versions françaises, ouvrez chaque mot en hébreu ou en grec, et découvrez en une minute ce qu’il veut vraiment dire.</p><div class="heros-actions"><a class="btn btn-braise" href="/projet/">Découvrir le projet</a><a class="btn" href="/bible/">Ouvrir la Bible</a></div></div>
+<a class="carte-jour" href="/capsules/euangelizomai-annoncer-une-bonne-nouvelle/"><span class="pastille etiquette"><i></i>Le mot du jour</span><img src="media/affiches/n1-euangelizomai.jpg" alt="εὐαγγελίζομαι · Annoncer une bonne nouvelle"></a></div></section>
+<section class="section teinte"><div class="contenu"><h2 class="h2">Un mot. Une minute.</h2><div class="rail" style="margin-top:28px"><a class="vignette" href="/capsules/euangelizomai-annoncer-une-bonne-nouvelle/">
+    <img src="media/affiches/n1-euangelizomai.jpg" alt="" width="216" height="384" loading="lazy">
+    <span class="bas"><span class="grec">εὐαγγελίζομαι</span><small>ANNONCER UNE BONNE NOUVELLE</small></span></a><a class="vignette" href="/capsules/anatole-le-lever-du-soleil/">
+    <img src="media/affiches/av-16-anatole.jpg" alt="" width="216" height="384" loading="lazy">
+    <span class="bas"><span class="grec">ἀνατολή</span><small>LE LEVER DU SOLEIL</small></span></a><a class="vignette" href="/capsules/dynastes-les-puissants/">
+    <img src="media/affiches/av-15-dunastes.jpg" alt="" width="216" height="384" loading="lazy">
+    <span class="bas"><span class="grec">δυνάστης</span><small>LES PUISSANTS</small></span></a><a class="vignette" href="/capsules/eleos-misericorde/">
+    <img src="media/affiches/av-14-eleos.jpg" alt="" width="216" height="384" loading="lazy">
+    <span class="bas"><span class="grec">ἔλεος</span><small>MISÉRICORDE</small></span></a><a class="vignette" href="/capsules/megalyno-magnifier/">
+    <img src="media/affiches/av-13-megaluno.jpg" alt="" width="216" height="384" loading="lazy">
+    <span class="bas"><span class="grec">μεγαλύνω</span><small>MAGNIFIER</small></span></a><a class="vignette" href="/capsules/makarios-heureux/">
+    <img src="media/affiches/av-12-makarios.jpg" alt="" width="216" height="384" loading="lazy">
+    <span class="bas"><span class="grec">μακάριος</span><small>HEUREUX</small></span></a><a class="vignette" href="/capsules/eulogeo-benir/">
+    <img src="media/affiches/av-11-eulogeo.jpg" alt="" width="216" height="384" loading="lazy">
+    <span class="bas"><span class="grec">εὐλογέω</span><small>BÉNIR</small></span></a><a class="vignette" href="/capsules/skirtao-bondir-de-joie/">
+    <img src="media/affiches/av-10-skirtao.jpg" alt="" width="216" height="384" loading="lazy">
+    <span class="bas"><span class="grec">σκιρτάω</span><small>BONDIR DE JOIE</small></span></a><a class="vignette" href="/capsules/adynateo-etre-impossible/">
+    <img src="media/affiches/av-09-adunateo.jpg" alt="" width="216" height="384" loading="lazy">
+    <span class="bas"><span class="grec">ἀδυνατέω</span><small>ÊTRE IMPOSSIBLE</small></span></a><a class="vignette" href="/capsules/episkiazo-couvrir-de-son-ombre/">
+    <img src="media/affiches/av-08-episkiazo.jpg" alt="" width="216" height="384" loading="lazy">
+    <span class="bas"><span class="grec">ἐπισκιάζω</span><small>COUVRIR DE SON OMBRE</small></span></a><a class="vignette" href="/capsules/parthenos-vierge/">
+    <img src="media/affiches/av-07-parthenos.jpg" alt="" width="216" height="384" loading="lazy">
+    <span class="bas"><span class="grec">παρθένος</span><small>VIERGE</small></span></a><a class="vignette" href="/capsules/eisakouo-exaucer/">
+    <img src="media/affiches/av-06-eisakouo.jpg" alt="" width="216" height="384" loading="lazy">
+    <span class="bas"><span class="grec">εἰσακούω</span><small>EXAUCER</small></span></a><a class="vignette" href="/capsules/euthys-droit/">
+    <img src="media/affiches/av-05-euthus.jpg" alt="" width="216" height="384" loading="lazy">
+    <span class="bas"><span class="grec">εὐθύς</span><small>DROIT</small></span></a><a class="vignette" href="/capsules/phone-la-voix/">
+    <img src="media/affiches/av-04-phone.jpg" alt="" width="216" height="384" loading="lazy">
+    <span class="bas"><span class="grec">φωνή</span><small>LA VOIX</small></span></a><a class="vignette" href="/capsules/erchomai-venir/">
+    <img src="media/affiches/av-03-erchomai.jpg" alt="" width="216" height="384" loading="lazy">
+    <span class="bas"><span class="grec">ἔρχομαι</span><small>VENIR</small></span></a><a class="vignette" href="/capsules/engizo-s-approcher/">
+    <img src="media/affiches/av-02-eggizo.jpg" alt="" width="216" height="384" loading="lazy">
+    <span class="bas"><span class="grec">ἐγγίζω</span><small>S’APPROCHER</small></span></a></div></div></section>
+<section class="section"><div class="contenu"><h2 class="h2">La Bible, livre par livre</h2><p><a href="/bible/lsg/genese/1/">Genèse</a> · <a href="/bible/lsg/exode/1/">Exode</a> · <a href="/bible/lsg/levitique/1/">Lévitique</a> · <a href="/bible/lsg/nombres/1/">Nombres</a> · <a href="/bible/lsg/deuteronome/1/">Deutéronome</a> · <a href="/bible/lsg/josue/1/">Josué</a> · <a href="/bible/lsg/juges/1/">Juges</a> · <a href="/bible/lsg/ruth/1/">Ruth</a> · <a href="/bible/lsg/1-samuel/1/">1 Samuel</a> · <a href="/bible/lsg/2-samuel/1/">2 Samuel</a> · <a href="/bible/lsg/1-rois/1/">1 Rois</a> · <a href="/bible/lsg/2-rois/1/">2 Rois</a> · <a href="/bible/lsg/1-chroniques/1/">1 Chroniques</a> · <a href="/bible/lsg/2-chroniques/1/">2 Chroniques</a> · <a href="/bible/lsg/esdras/1/">Esdras</a> · <a href="/bible/lsg/nehemie/1/">Néhémie</a> · <a href="/bible/lsg/esther/1/">Esther</a> · <a href="/bible/lsg/job/1/">Job</a> · <a href="/bible/lsg/psaumes/1/">Psaumes</a> · <a href="/bible/lsg/proverbes/1/">Proverbes</a> · <a href="/bible/lsg/ecclesiaste/1/">Ecclésiaste</a> · <a href="/bible/lsg/cantique-des-cantiques/1/">Cantique des cantiques</a> · <a href="/bible/lsg/esaie/1/">Ésaïe</a> · <a href="/bible/lsg/jeremie/1/">Jérémie</a> · <a href="/bible/lsg/lamentations/1/">Lamentations</a> · <a href="/bible/lsg/ezechiel/1/">Ézéchiel</a> · <a href="/bible/lsg/daniel/1/">Daniel</a> · <a href="/bible/lsg/osee/1/">Osée</a> · <a href="/bible/lsg/joel/1/">Joël</a> · <a href="/bible/lsg/amos/1/">Amos</a> · <a href="/bible/lsg/abdias/1/">Abdias</a> · <a href="/bible/lsg/jonas/1/">Jonas</a> · <a href="/bible/lsg/michee/1/">Michée</a> · <a href="/bible/lsg/nahum/1/">Nahum</a> · <a href="/bible/lsg/habacuc/1/">Habacuc</a> · <a href="/bible/lsg/sophonie/1/">Sophonie</a> · <a href="/bible/lsg/aggee/1/">Aggée</a> · <a href="/bible/lsg/zacharie/1/">Zacharie</a> · <a href="/bible/lsg/malachie/1/">Malachie</a> · <a href="/bible/lsg/matthieu/1/">Matthieu</a> · <a href="/bible/lsg/marc/1/">Marc</a> · <a href="/bible/lsg/luc/1/">Luc</a> · <a href="/bible/lsg/jean/1/">Jean</a> · <a href="/bible/lsg/actes/1/">Actes</a> · <a href="/bible/lsg/romains/1/">Romains</a> · <a href="/bible/lsg/1-corinthiens/1/">1 Corinthiens</a> · <a href="/bible/lsg/2-corinthiens/1/">2 Corinthiens</a> · <a href="/bible/lsg/galates/1/">Galates</a> · <a href="/bible/lsg/ephesiens/1/">Éphésiens</a> · <a href="/bible/lsg/philippiens/1/">Philippiens</a> · <a href="/bible/lsg/colossiens/1/">Colossiens</a> · <a href="/bible/lsg/1-thessaloniciens/1/">1 Thessaloniciens</a> · <a href="/bible/lsg/2-thessaloniciens/1/">2 Thessaloniciens</a> · <a href="/bible/lsg/1-timothee/1/">1 Timothée</a> · <a href="/bible/lsg/2-timothee/1/">2 Timothée</a> · <a href="/bible/lsg/tite/1/">Tite</a> · <a href="/bible/lsg/philemon/1/">Philémon</a> · <a href="/bible/lsg/hebreux/1/">Hébreux</a> · <a href="/bible/lsg/jacques/1/">Jacques</a> · <a href="/bible/lsg/1-pierre/1/">1 Pierre</a> · <a href="/bible/lsg/2-pierre/1/">2 Pierre</a> · <a href="/bible/lsg/1-jean/1/">1 Jean</a> · <a href="/bible/lsg/2-jean/1/">2 Jean</a> · <a href="/bible/lsg/3-jean/1/">3 Jean</a> · <a href="/bible/lsg/jude/1/">Jude</a> · <a href="/bible/lsg/apocalypse/1/">Apocalypse</a></p></div></section></main>
 <footer class="pied" id="pied">
   <div class="pied-in">
     <div class="pied-marque">
@@ -44,11 +91,11 @@
     </div>
     <div class="pied-col">
       <h2>Découvrir</h2>
-      <a href="#/projet">Le projet</a><a href="#/mots">Les capsules</a><a href="#/soutenir">Soutenir</a><a href="#/contact">Contact</a><a href="#/confidentialite">Confidentialité</a>
+      <a href="/projet/">Le projet</a><a href="/capsules/">Les capsules</a><a href="/soutenir/">Soutenir</a><a href="/contact/">Contact</a><a href="/confidentialite/">Confidentialité</a>
     </div>
     <div class="pied-col">
       <h2>Lire</h2>
-      <a href="#/bible">La Bible</a><a href="#/versions">Les versions</a><a href="#/lexique">Lexique Strong</a>
+      <a href="/bible/">La Bible</a><a href="/versions/">Les versions</a><a href="/lexique/">Lexique Strong</a>
     </div>
     <div class="pied-col">
       <h2>Suivre</h2>
@@ -58,14 +105,14 @@
       <a href="https://www.facebook.com/1499728966553646" rel="noopener" target="_blank">Facebook</a>
     </div>
   </div>
-  <p class="pied-mentions">Textes bibliques du domaine public, sauf la Bible du Semeur (© Biblica, lue en direct avec sa permission), la Darby révisée (© Bibles et Publications Chrétiennes, CC BY-NC-ND 4.0) et la Néo-Crampon Libre (© Fraternité de Tibériade, CC BY-SA 4.0). Hébreu et grec : STEPBible, CC BY 4.0. Dictionnaire de Strong (1890) d’après Open Scriptures, CC BY-SA. <a href="#/versions">Sources et licences</a> · <a href="#/confidentialite">Confidentialité</a> · <a href="#/contact">Contact</a><br>Site publié par Vessels of Honor Edmonton Society.</p>
+  <p class="pied-mentions">Textes bibliques du domaine public, sauf la Bible du Semeur (© Biblica, lue en direct avec sa permission), la Darby révisée (© Bibles et Publications Chrétiennes, CC BY-NC-ND 4.0) et la Néo-Crampon Libre (© Fraternité de Tibériade, CC BY-SA 4.0). Hébreu et grec : STEPBible, CC BY 4.0. Dictionnaire de Strong (1890) d’après Open Scriptures, CC BY-SA. <a href="/versions/">Sources et licences</a> · <a href="/confidentialite/">Confidentialité</a> · <a href="/contact/">Contact</a><br>Site publié par Vessels of Honor Edmonton Society.</p>
 </footer>
 
 <nav class="onglets" id="onglets" aria-label="Navigation de l’application">
-  <a href="#/" data-onglet=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/></svg><span>Accueil</span></a>
-  <a href="#/bible" data-onglet="bible"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10.3 5.2 7.9 4.6 4 4.6v13.6c3.9 0 6.3.6 8 1.9m0-13.6c1.7-1.3 4.1-1.9 8-1.9v13.6c-3.9 0-6.3.6-8 1.9m0-13.6v13.6"/></svg><span>Bible</span></a>
-<a href="#/plan" data-onglet="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3.5v3M16 3.5v3M4 10h16M9 14.5l2 2 4-4"/></svg><span>Plan</span></a>
-  <a href="#/mots" data-onglet="mots"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3.5"/><path d="m10.2 9.3 4.6 2.7-4.6 2.7z"/></svg><span>Capsules</span></a>
+  <a href="/" data-onglet=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z"/></svg><span>Accueil</span></a>
+  <a href="/bible/" data-onglet="bible"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10.3 5.2 7.9 4.6 4 4.6v13.6c3.9 0 6.3.6 8 1.9m0-13.6c1.7-1.3 4.1-1.9 8-1.9v13.6c-3.9 0-6.3.6-8 1.9m0-13.6v13.6"/></svg><span>Bible</span></a>
+<a href="/plan/" data-onglet="plan"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M8 3.5v3M16 3.5v3M4 10h16M9 14.5l2 2 4-4"/></svg><span>Plan</span></a>
+  <a href="/capsules/" data-onglet="mots"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3.5"/><path d="m10.2 9.3 4.6 2.7-4.6 2.7z"/></svg><span>Capsules</span></a>
     <button type="button" id="onglet-plus" data-onglet="plus" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18.5" cy="12" r="1.6"/></svg><span>Plus</span></button>
 </nav>
 <div class="voile" id="voile" hidden></div>
@@ -73,6 +120,6 @@
 <div class="feuille" id="feuille" role="dialog" aria-modal="true" hidden></div>
 <div class="selection" id="selection" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script type="module" src="js/app.js?v=33"></script>
+<script type="module" src="js/app.js?v=34"></script>
 </body>
 </html>

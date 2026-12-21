@@ -2,15 +2,15 @@
 // Rend le site installable et lisible hors connexion pour les Bibles libres déjà ouvertes.
 // Rien de ce qui vient d'un autre site n'est gardé : la Bible du Semeur et l'audio YouVersion
 // sont toujours demandés en direct (exigence de Biblica et de YouVersion).
-const VERSION = 'umb-2026-12-21a';
+const VERSION = 'umb-2026-12-21b';
 // Les chapitres et le lexique déjà ouverts sont gardés à part : une nouvelle version du site ne les efface pas.
 const TEXTES = 'umb-textes-1';
 const estTexte = (u) => /\/data\/(bibles\/[^/]+|strong)\/[^/]+$/.test(u.pathname);
 const COQUILLE = [
-  './', 'index.html', 'manifest.webmanifest', 'config.json',
-  'js/app.js?v=33', 'js/morph.js?v=3', 'css/site.css?v=27',
+  'app.html', 'manifest.webmanifest', 'config.json',
+  'js/app.js?v=34', 'js/adresses.js?v=1', 'js/gabarits.js?v=1', 'js/morph.js?v=3', 'css/site.css?v=28',
   'img/logo-encre.svg', 'img/logo-empile-encre.svg', 'img/symbole.svg', 'img/favicon.svg', 'img/icone-192.png', 'img/apple-touch-icon.png',
-  'data/bibles/versions.json', 'data/bibles/livres.json', 'data/mots.json',
+  'data/bibles/versions.json', 'data/bibles/livres.json', 'data/capsules.json', 'data/adresses-strong.json',
   'fonts/montserrat-latin-wght-normal.woff2', 'fonts/literata-latin-wght-normal.woff2', 'fonts/anton-latin-400-normal.woff2',
 ];
 
@@ -29,10 +29,11 @@ self.addEventListener('fetch', (e) => {
   if (url.origin !== location.origin) return; // YouVersion, vidéos, audio : toujours en direct
   if (req.headers.get('range')) return; // lecture vidéo par plages : laisser passer
 
-  // Pages et réglages : le réseau d'abord, la copie si on est hors connexion
-  if (req.mode === 'navigate' || url.pathname.endsWith('/config.json')) {
-    e.respondWith(fetch(req, { cache: 'no-cache' }).then((r) => { const copie = r.clone(); caches.open(VERSION).then((c) => c.put(req.mode === 'navigate' ? 'index.html' : req, copie)); return r; })
-      .catch(() => caches.match(req.mode === 'navigate' ? 'index.html' : req)));
+  // Pages : le réseau d'abord ; hors connexion, la coquille de l'application, qui sait lire l'adresse demandée
+  if (req.mode === 'navigate') { e.respondWith(fetch(req, { cache: 'no-cache' }).catch(() => caches.match('app.html'))); return; }
+  // Réglages et liste des capsules (elle change chaque jour) : le réseau d'abord, la copie si on est hors connexion
+  if (/\/(config|data\/capsules|data\/capsules-textes)\.json$/.test(url.pathname)) {
+    e.respondWith(fetch(req, { cache: 'no-cache' }).then((r) => { if (r.ok) { const copie = r.clone(); caches.open(VERSION).then((c) => c.put(req, copie)); } return r; }).catch(() => caches.match(req)));
     return;
   }
 
