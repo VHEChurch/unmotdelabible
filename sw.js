@@ -2,13 +2,13 @@
 // Rend le site installable et lisible hors connexion pour les Bibles libres déjà ouvertes.
 // Rien de ce qui vient d'un autre site n'est gardé : la Bible du Semeur et l'audio YouVersion
 // sont toujours demandés en direct (exigence de Biblica et de YouVersion).
-const VERSION = 'umb-2026-12-21d';
+const VERSION = 'umb-2026-12-21e';
 // Les chapitres et le lexique déjà ouverts sont gardés à part : une nouvelle version du site ne les efface pas.
 const TEXTES = 'umb-textes-1';
 const estTexte = (u) => /\/data\/(bibles\/[^/]+|strong)\/[^/]+$/.test(u.pathname);
 const COQUILLE = [
   'app.html', 'manifest.webmanifest', 'config.json',
-  'js/app.js?v=36', 'js/adresses.js?v=1', 'js/gabarits.js?v=1', 'js/morph.js?v=3', 'css/site.css?v=29',
+  'js/app.js?v=37', 'js/adresses.js?v=1', 'js/gabarits.js?v=1', 'js/morph.js?v=3', 'css/site.css?v=29',
   'img/logo-encre.svg', 'img/logo-empile-encre.svg', 'img/symbole.svg', 'img/favicon.svg', 'img/icone-192.png', 'img/apple-touch-icon.png',
   'data/bibles/versions.json', 'data/bibles/livres.json', 'data/capsules.json', 'data/youversion.json', 'data/adresses-strong.json',
   'fonts/montserrat-latin-wght-normal.woff2', 'fonts/literata-latin-wght-normal.woff2', 'fonts/anton-latin-400-normal.woff2',
