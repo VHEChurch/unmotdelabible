@@ -603,14 +603,14 @@ async function majEcouter() {
 function lecteurAudio() {
   if (ECO.el) return ECO.el;
   const d = document.createElement('div'); d.className = 'ecoute'; d.id = 'ecoute'; d.hidden = true;
-  d.innerHTML = `<audio preload="none"></audio>
+  d.innerHTML = `<audio preload="none"></audio><span class="eco-poignee" title="Glissez pour déplacer, double-clic pour remettre en place" aria-hidden="true"></span>
     <button class="eco-jouer" aria-label="Lecture">${ICO.play ?? '▶'}</button>
     <div class="eco-info"><a class="eco-ref" href="#"></a><small class="eco-nom"></small></div>
     <div class="eco-piste"><input type="range" class="eco-barre" min="0" max="1000" value="0" aria-label="Position"><span class="eco-temps">0:00</span></div>
     <select class="eco-choix" aria-label="Enregistrement" hidden></select>
-    <button class="eco-x" aria-label="Fermer le lecteur">${ICO.x}</button>
+    <span class="eco-outils"><button class="eco-mini"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="m-moins" d="M8.5 3.5v5h-5M11.500 16.500v-5h5"/><path class="m-plus" d="M12 3.500h4.500V8M8 16.500H3.500V12"/></svg></button><button class="eco-x" aria-label="Fermer le lecteur">${ICO.x}</button></span>
     <p class="eco-credit"></p>`;
-  document.body.append(d);
+  document.body.append(d); rendreMobile(d);
   const au = $('audio', d);
   $('.eco-jouer', d).onclick = () => (au.paused ? au.play() : au.pause());
   $('.eco-x', d).onclick = fermerEcoute;
@@ -791,7 +791,7 @@ async function recherche(rest) {
   app.innerHTML = `<div class="lecteur"><div class="resultats" id="res"><div class="chargement">Recherche dans la ${esc(PAR_V[v].nom)}…</div></div></div>`;
   const txt = await charger(`data/bibles/${v}/recherche.txt`);
   const phrase = q.match(/^"(.+)"$/);
-  const mots = phrase ? [phrase[1]] : q.split(/\s+/).filter((w) => w.length > 1 || /\d/.test(w));
+  const mots = phrase ? [phrase[1]] : q.split(/[\s.,;:!?«»"()]+/).filter((w) => w.length > 1 || /\d/.test(w));
   const res = $('#res');
   if (!mots.length) { res.innerHTML = '<p>Entrez au moins un mot.</p>'; return; }
   const regs = mots.map((w) => new RegExp(`(^|[^\\p{L}])(${motifMot(w)})`, 'iu'));
@@ -800,13 +800,17 @@ async function recherche(rest) {
   const lignes = txt.split('\n');
   const trouves = [];
   for (const ligne of lignes) { const i = ligne.indexOf('\t'); const t = ligne.slice(i + 1); if (regs.every((r) => r.test(t))) trouves.push([ligne.slice(0, i), t]); }
+  const proches = !phrase && jetons(q).length >= 3 ? (await chercherVersets(q, v, { max: trouves.length ? 1 : 12 })).filter((x) => x.note >= (trouves.length ? 0.6 : 0.3)) : [];
+  if (!res.isConnected) return;
+  const carte = (x, cl = '') => `<a class="res${cl}" href="#/bible/${v}/${x.code}/${x.c}/${x.vs[0]}"><b>${esc(refTxt(x.code, x.c, x.vs))}</b><p>${surligner(x.t, q)}</p></a>`;
   const dessiner = () => {
     const f = trouves.filter(([r]) => filtre === 'tout' || livreDe(r.split(' ')[0]).groupe === filtre);
-    res.innerHTML = `<h2>« ${esc(q)} »</h2><p class="meta">${f.length.toLocaleString('fr-FR')} verset${f.length > 1 ? 's' : ''} dans la ${esc(PAR_V[v].nom)}${f.length > 300 ? ' · 300 premiers affichés' : ''}</p>
+    res.innerHTML = `<h2>« ${esc(q)} »</h2><p class="meta">${f.length.toLocaleString('fr-FR')} verset${f.length > 1 ? 's' : ''} avec tous ces mots dans la ${esc(PAR_V[v].nom)}${f.length > 300 ? ' · 300 premiers affichés' : ''}</p>
+      ${proches.length ? `<p class="res-titre">${trouves.length ? 'Le verset le plus proche' : 'Les versets les plus proches'}</p>${proches.map((x, i) => carte(x, i ? '' : ' res-top')).join('')}` : ''}
       <div class="filtres">${[['tout', 'Toute la Bible'], ['at', 'Ancien Testament'], ['nt', 'Nouveau Testament'], ['dc', 'Deutérocanoniques']].map(([k, t]) => `<button data-f="${k}" aria-pressed="${filtre === k}">${t}</button>`).join('')}
       <select id="r-v" aria-label="Version" style="margin-left:auto;border-radius:999px;padding:6px 12px;border:1px solid var(--l-filet);background:var(--l-fond-2);color:var(--l-texte);font:600 .82rem var(--sans)">${VERSIONS.filter((x) => !x.direct).map((x) => `<option value="${x.id}" ${x.id === v ? 'selected' : ''}>${esc(x.nom)}</option>`).join('')}</select></div>
       ${f.slice(0, 300).map(([r, t]) => { const [code, cv] = r.split(' '); const [c, vv] = cv.split(':'); return `<a class="res" href="#/bible/${v}/${code}/${c}/${vv}"><b>${esc(livreDe(code).nom)} ${c}.${vv}</b><p>${esc(t).replace(surl, '<mark>$1</mark>')}</p></a>`; }).join('')}
-      ${f.length ? '' : '<p>Aucun verset ne contient tous ces mots. Essayez un autre mot ou une autre version.</p>'}`;
+      ${f.length || proches.length ? '' : '<p>Aucun verset ne contient tous ces mots. Essayez un autre mot ou une autre version.</p>'}`;
     $$('[data-f]', res).forEach((b) => (b.onclick = () => { filtre = b.dataset.f; dessiner(); }));
     $('#r-v', res).onchange = (e) => aller(`#/recherche/${e.target.value}/${encodeURIComponent(q)}`);
   };
@@ -1097,6 +1101,7 @@ function pageVersions() {
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') { $('.bulle')?.remove(); if (!$('#feuille').hidden) fermerFeuille(); else if (!$('#panneau').hidden) fermerPanneau(); else if (LEC?.sel.size) { $('#s-x')?.click(); } return; }
   if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === '/' && $('#feuille').hidden && !$('.lecteur .page-texte') && !$('.meditation')) { e.preventDefault(); feuilleRecherche(); return; }
   if (!$('.lecteur .page-texte') || !$('#feuille').hidden) return;
   if (e.key === 'ArrowLeft') $('.nav-chap.prec')?.click();
   else if (e.key === 'ArrowRight') $('.nav-chap.suiv')?.click();
@@ -1152,11 +1157,12 @@ function menuPlus() {
 $('#onglet-plus')?.addEventListener('click', menuPlus);
 
 function feuilleRecherche() {
-  const f = ouvrirFeuille(`<form class="feuille-tete" id="fr-form" role="search">${ICO.loupe}<input name="q" placeholder="Jean 3.16, amour, G26…" aria-label="Chercher" autocomplete="off" enterkeyhint="search"><button class="ico-btn" type="button" id="fr-x" aria-label="Fermer">${ICO.x}</button></form>
-    <div class="feuille-corps"><p class="aide-recherche">Un passage (<b>Rm 8.28</b>), un ou plusieurs mots (<b>berger</b>), ou un numéro Strong (<b>G26</b>).</p></div>`);
+  const f = ouvrirFeuille(`<div class="chercheur"><form class="feuille-tete" id="fr-form" role="search">${ICO.loupe}<input name="q" placeholder="Tapez un verset, même de mémoire" aria-label="Chercher un verset, une référence ou un mot" autocomplete="off" enterkeyhint="search"><button class="ico-btn" type="button" id="fr-x" aria-label="Fermer">${ICO.x}</button></form>
+    <div class="feuille-corps"><div class="cv-liste" aria-live="polite"></div><p class="aide-recherche">Les paroles du verset (<b>Car Dieu a tant aimé le monde</b>), une référence (<b>Rm 8.28</b>), un mot (<b>berger</b>) ou un numéro Strong (<b>G26</b>).</p></div></div>`);
+  brancherChercheur($('.chercheur', f), { global: true, choisir: (x) => { fermerFeuille(); aller(`#/bible/${PAR_V[pref.v]?.livres[x.code] && !PAR_V[pref.v].original ? pref.v : x.v}/${x.code}/${x.c}/${x.vs[0]}${x.vs.length > 1 ? '-' + x.vs.at(-1) : ''}`); } });
   $('#fr-x', f).onclick = fermerFeuille;
   $('#fr-form', f).onsubmit = (e) => { e.preventDefault(); const q = e.target.q.value.trim(); if (!q) return; fermerFeuille(); chercherGlobal(q); };
-  setTimeout(() => $('input', f).focus(), 60);
+  $('input', f).focus();
 }
 function optionsLecture() {
   const f = ouvrirFeuille(`<div class="feuille-tete"><h2>Lecture</h2><button class="ico-btn" id="o-x" aria-label="Fermer">${ICO.x}</button></div>
@@ -1491,12 +1497,17 @@ async function pageMeditation(rest) {
     <h1 class="h2">Méditer, c’est <span class="or">laisser un verset descendre.</span></h1>
     <p class="chapo">Un passage au centre, le reste qui s’efface, une musique douce. Sept étapes pour lire, s’arrêter sur un mot, se poser les bonnes questions, puis répondre à Dieu. Vos notes et vos prières enregistrées restent sur cet appareil.</p>
     <ol class="med-etapes">${MED_ETAPES.map((e, i) => `<li><span>${i + 1}</span><b>${e.titre}</b></li>`).join('')}</ol>
-    <h2 class="med-h">Choisir un thème <small>${MED_THEMES.length} thèmes · ${MED_THEMES.reduce((x, t) => x + t.passages.length, 0)} passages</small></h2>
+    <h2 class="med-h">Chercher un verset</h2>
+    <div class="chercheur med-chercheur"><form class="cv-champ" role="search">${ICO.loupe}<input name="q" placeholder="Jean 3.16, ou les mots du verset" aria-label="Chercher le verset à méditer" autocomplete="off" enterkeyhint="search"></form><div class="cv-liste" aria-live="polite"></div></div>
+    <h2 class="med-h">Ou choisir un thème <small>${MED_THEMES.length} thèmes · ${MED_THEMES.reduce((x, t) => x + t.passages.length, 0)} passages</small></h2>
     <div class="med-themes">${MED_THEMES.map((t) => `<a class="med-theme-carte" href="#/meditation/theme/${t.id}"><span class="med-theme-ill">${dessin(t.ico)}</span><b>${esc(t.titre)}</b><small>${esc(t.sous)}</small><em>${t.passages.length} passages</em></a>`).join('')}</div>
     <p class="med-astuce">Ou dans la Bible : touchez un ou plusieurs versets, puis <b>Méditer</b>.</p>
     <h2 class="med-h">Mon carnet <small>${l.length ? `${l.length} méditation${l.length > 1 ? 's' : ''}` : ''}</small></h2>
     ${l.length ? `<div class="med-liste">${l.slice(0, 6).map(ligneCarnet).join('')}</div>${l.length > 6 ? '<a class="lien-fleche" href="#/meditation/carnet">Tout le carnet →</a>' : ''}` : '<p class="med-vide">Vos méditations apparaîtront ici.</p>'}
   </div>`;
+  const zone = $('.med-chercheur'); const mediter = (x) => x && aller(lienMed(versionMed(pref.v, x.code), x.code, x.c, x.vs));
+  const ch = brancherChercheur(zone, { choisir: mediter });
+  $('form', zone).onsubmit = async (e) => { e.preventDefault(); await ch.lancer(); $('input', zone).blur(); };
 }
 const ligneCarnet = (e) => `<a class="med-ligne" href="#/meditation/carnet/${e.id}"><span class="med-date">${dateFr(e.date)}</span><b>${esc(e.ref)}</b><small>${esc(e.garde || e.mot ? (e.garde || `« ${e.mot} »`) : 'Sans note')}${e.audios?.length ? ` · ${e.audios.length} enregistrement${e.audios.length > 1 ? 's' : ''}` : ''}</small></a>`;
 function pageCarnet() {
@@ -1819,4 +1830,131 @@ async function pageThemeMed(id) {
     if (!el.isConnected) return;
     el.textContent = t.length > 170 ? t.slice(0, 165).replace(/\s+\S*$/, '') + '…' : t;
   }
+}
+
+// ======================================================================
+// CHERCHEUR DE VERSETS (référence ou contenu, même approximatif)
+// ======================================================================
+const INDEX = {};
+const jetons = (s) => norm(s).replace(/œ/g, 'oe').replace(/æ/g, 'ae').match(/[a-z0-9]+/g) ?? [];
+const versionTexte = (v) => (PAR_V[v] && !PAR_V[v].direct && v !== 'org' ? v : 'lsg');
+function indexVersets(v) {
+  return (INDEX[v] ??= (async () => {
+    const lignes = (await charger(`data/bibles/${v}/recherche.txt`)).split('\n').filter(Boolean).map((l) => { const i = l.indexOf('\t'); return [l.slice(0, i), l.slice(i + 1)]; });
+    const mots = new Map();
+    lignes.forEach(([, t], i) => { for (const m of new Set(jetons(t))) { const p = mots.get(m); if (p) p.push(i); else mots.set(m, [i]); } });
+    return { lignes, mots };
+  })().catch((e) => { delete INDEX[v]; throw e; }));
+}
+// Une lettre d'écart au plus (oubliée, ajoutée ou changée)
+function presque(a, b) {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0; while (i < a.length && a[i] === b[i]) i++;
+  let j = 0; while (j < Math.min(a.length, b.length) - i && a[a.length - 1 - j] === b[b.length - 1 - j]) j++;
+  return Math.max(a.length, b.length) - i - j <= 1;
+}
+async function chercherVersets(q, v0, { max = 8, frappe = false } = {}) {
+  const v = versionTexte(v0); const { lignes, mots } = await indexVersets(v);
+  const suite = jetons(q); const uniques = [...new Set(suite)]; if (!uniques.length) return [];
+  const N = lignes.length; const notes = new Float32Array(N); let total = 0;
+  for (const m of uniques) {
+    let post = mots.get(m); let force = 1;
+    if (frappe && m === suite.at(-1) && m.length > 1) { const s = new Set(post); for (const [k, p] of mots) if (k !== m && k.startsWith(m)) p.forEach((i) => s.add(i)); if (s.size) post = s; }
+    const voisins = new Set(); // formes proches : aimer / aimé, faute de frappe
+    if (m.length >= 4) { const racine = m.slice(0, Math.max(4, m.length - 2)); for (const [k, p] of mots) if (k !== m && (presque(k, m) || k.startsWith(racine))) p.forEach((i) => voisins.add(i)); }
+    if (!post && voisins.size) { post = voisins; force = 0.8; }
+    const n = post ? post.size ?? post.length : 0;
+    const poids = n ? Math.log(1 + N / n) : 4; total += poids;
+    if (n) for (const i of post) notes[i] += poids * force;
+    if (post && post !== voisins && uniques.length > 1) { const deja = new Set(post); for (const i of voisins) if (!deja.has(i)) notes[i] += poids * 0.7; }
+  }
+  if (uniques.length === 1) { const r = []; for (let i = 0; i < N && r.length < max; i++) if (notes[i]) r.push([i, 1]); return r.map(([i, note]) => versetTrouve(lignes[i], v, note)); }
+  let rangs = []; for (let i = 0; i < N; i++) if (notes[i] / total >= 0.38) rangs.push(i);
+  rangs = rangs.sort((a, b) => notes[b] - notes[a]).slice(0, 80);
+  const paires = suite.slice(1).map((m, k) => suite[k] + ' ' + m);
+  return rangs.map((i) => { // l'ordre des mots départage les versets proches
+    const t = jetons(lignes[i][1]); const p = new Set(t.slice(1).map((m, k) => t[k] + ' ' + m));
+    return [i, 0.65 * (notes[i] / total) + 0.35 * (paires.filter((x) => p.has(x)).length / paires.length) - t.length / 4000];
+  }).sort((a, b) => b[1] - a[1]).slice(0, max).map(([i, note]) => versetTrouve(lignes[i], v, note));
+}
+const versetTrouve = ([ref, t], v, note) => { const [code, cv] = ref.split(' '); const [c, k] = cv.split(':').map(Number); return { code, c, vs: [k], v, t, note }; };
+function surligner(t, q) {
+  const s = new Set(jetons(q).filter((m) => m.length > 2)); if (!s.size) return esc(t);
+  return t.split(/([\p{L}\p{N}]+)/u).map((x) => (s.has(jetons(x)[0]) && jetons(x).length === 1 ? `<mark>${esc(x)}</mark>` : esc(x))).join('');
+}
+// Champ + résultats au fil de la frappe. choisir(verset) reçoit { code, c, vs, v }.
+function brancherChercheur(zone, { choisir, global = false }) {
+  const champ = $('input', zone), liste = $('.cv-liste', zone); let tour = 0, minuterie, courants = [];
+  const montrer = (vers, tete, q) => {
+    courants = vers;
+    liste.innerHTML = `<p class="cv-tete">${tete}</p>` + vers.map((x, i) => `<button type="button" class="cv-res" data-i="${i}"><b>${esc(refTxt(x.code, x.c, x.vs))}</b><span>${surligner(x.t, q)}</span></button>`).join('')
+      + (global && !lireRef(q) ? `<button type="button" class="cv-tout">Voir tous les résultats →</button>` : '');
+  };
+  const lancer = async () => {
+    const q = champ.value.trim(); const moi = ++tour; courants = [];
+    if (q.length < 2) { liste.innerHTML = ''; return; }
+    if (global && /^[GHgh]\s?\d{1,4}$/.test(q)) { liste.innerHTML = '<button type="button" class="cv-tout">Ouvrir la fiche Strong →</button>'; return; }
+    const v = versionTexte(pref.v); const r = lireRef(q);
+    try {
+      if (r && (!r.chapSeul || livreDe(r.code) && cle(q).length >= 3 && cle(livreDe(r.code).nom) === cle(q))) {
+        const vr = PAR_V[v].livres[r.code] ? v : versionLecture(r.code); const ch = (await livreJSON(vr, r.code, r.c))?.[r.c - 1] ?? [];
+        if (moi !== tour) return;
+        const nums = r.v1 ? Array.from({ length: Math.max(1, Math.min((r.v2 ?? r.v1) - r.v1 + 1, 12)) }, (_, i) => r.v1 + i).filter((k) => ch[k - 1]) : [];
+        if (nums.length) return montrer([{ code: r.code, c: r.c, vs: nums, v: vr, t: nums.map((k) => plat(ch[k - 1])).join(' ') }], PAR_V[vr].nom, q);
+        if (!r.v1 && ch.length) return montrer(ch.map((x, i) => ({ code: r.code, c: r.c, vs: [i + 1], v: vr, t: plat(x) })).filter((x) => x.t), `${esc(refTxt(r.code, r.c))} · choisissez un verset`, q);
+        liste.innerHTML = '<p class="cv-tete">Ce verset n’existe pas dans cette version.</p>'; return;
+      }
+      if (!INDEX[v]) liste.innerHTML = '<p class="cv-tete">Recherche…</p>';
+      const res = await chercherVersets(q, v, { frappe: true }); if (moi !== tour) return;
+      if (res.length) montrer(res, `${esc(PAR_V[v].nom)}`, q);
+      else liste.innerHTML = '<p class="cv-tete">Aucun verset trouvé. Essayez d’autres mots du verset.</p>';
+    } catch { if (moi === tour) liste.innerHTML = '<p class="cv-tete">La recherche ne répond pas. Vérifiez la connexion.</p>'; }
+  };
+  champ.addEventListener('input', () => { clearTimeout(minuterie); minuterie = setTimeout(lancer, 220); });
+  liste.addEventListener('click', (e) => { const b = e.target.closest('.cv-res'); if (b) choisir(courants[+b.dataset.i]); else if (e.target.closest('.cv-tout')) { const q = champ.value; fermerFeuille(); chercherGlobal(q); } });
+  return { lancer: () => { clearTimeout(minuterie); return lancer(); }, premier: () => courants[0] };
+}
+$('#btn-chercher')?.addEventListener('click', () => feuilleRecherche());
+
+// ======================================================================
+// BARRE AUDIO : déplaçable, réductible
+// ======================================================================
+const CLE_ECO = 'umb-ecoute-place';
+function rendreMobile(d) {
+  const etat = { mini: false, x: null, y: null, ...stockEco() };
+  function stockEco() { try { return JSON.parse(localStorage.getItem(CLE_ECO)) ?? {}; } catch { return {}; } }
+  const garder = () => { try { localStorage.setItem(CLE_ECO, JSON.stringify(etat)); } catch { /* stockage bloqué */ } };
+  const poser = () => {
+    const libre = etat.x != null;
+    d.classList.toggle('mini', etat.mini); d.classList.toggle('libre', libre); document.body.classList.toggle('eco-libre', libre || etat.mini);
+    const b = $('.eco-mini', d); b.setAttribute('aria-label', etat.mini ? 'Agrandir le lecteur' : 'Réduire le lecteur'); b.title = etat.mini ? 'Agrandir' : 'Réduire';
+    if (!libre) { d.style.left = d.style.top = ''; return; }
+    const bas = $('#onglets')?.offsetHeight ?? 0; const X = Math.max(8, document.documentElement.clientWidth - d.offsetWidth - 8), Y = Math.max(8, innerHeight - bas - d.offsetHeight - 8);
+    d.style.left = Math.min(Math.max(8, etat.x), X) + 'px'; d.style.top = Math.min(Math.max(8, etat.y), Y) + 'px';
+  };
+  let g = null, taire = false;
+  d.addEventListener('pointerdown', (e) => {
+    if (e.button || e.target.closest('input, select')) return;
+    const r = d.getBoundingClientRect(); taire = false; g = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top, bouge: false };
+  });
+  addEventListener('pointermove', (e) => {
+    if (!g || e.pointerId !== g.id) return;
+    if (!g.bouge) { if (Math.hypot(e.clientX - g.x, e.clientY - g.y) < 6) return; g.bouge = true; d.classList.add('tire'); try { d.setPointerCapture(g.id); } catch { /* pointeur déjà relâché */ } }
+    etat.x = e.clientX - g.dx; etat.y = e.clientY - g.dy; poser();
+  });
+  const lacher = (e) => {
+    if (!g || e.pointerId !== g.id) return;
+    const b = g.bouge; g = null; if (!b) return;
+    d.classList.remove('tire'); taire = true; setTimeout(() => { taire = false; }, 80);
+    const r = d.getBoundingClientRect(); etat.x = r.left; etat.y = r.top;
+    if (etat.mini) etat.x = r.left + r.width / 2 < innerWidth / 2 ? 8 : 99999; // la pastille se range contre le bord
+    poser(); garder();
+  };
+  addEventListener('pointerup', lacher); addEventListener('pointercancel', lacher);
+  d.addEventListener('click', (e) => { if (taire) { e.preventDefault(); e.stopPropagation(); } }, true); // un glissement n'est pas un toucher
+  d.addEventListener('dragstart', (e) => e.preventDefault());
+  $('.eco-mini', d).addEventListener('click', () => { etat.mini = !etat.mini; poser(); garder(); });
+  $('.eco-poignee', d).addEventListener('dblclick', () => { etat.x = etat.y = null; poser(); garder(); });
+  addEventListener('resize', poser); new ResizeObserver(() => { if (!g) poser(); }).observe(d);
+  poser();
 }

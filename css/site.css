@@ -1039,3 +1039,44 @@ body.en-meditation .onglets, body.en-meditation #ecoute { display: none !importa
 @media (max-width: 600px) { .med-num { align-self: start; padding-top: .05em; } }
 .med-h { flex-wrap: wrap; row-gap: 4px; }
 @media (max-width: 600px) { .med-h small { flex-basis: 100%; } }
+/* ---------- Chercheur de versets ---------- */
+.tete-chercher { width: 44px; height: 44px; flex: none; border-radius: 50%; border: 1px solid var(--filet); background: var(--blanc); color: var(--encre); display: grid; place-items: center; cursor: pointer; transition: border-color .2s, color .2s; }
+.tete-chercher:hover { color: var(--braise-f); border-color: rgba(232,70,26,.35); }
+@media (max-width: 760px) { .tete-chercher { margin-left: auto; } }
+.cv-champ { display: flex; align-items: center; gap: 12px; height: 60px; padding: 0 20px; border-radius: 18px; background: var(--blanc); border: 1px solid var(--filet); box-shadow: var(--ombre-1); color: var(--braise-f); transition: border-color .2s; }
+.cv-champ:focus-within { border-color: var(--braise); }
+.cv-champ svg { flex: none; }
+.cv-champ input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--encre); font: 500 1rem var(--sans); }
+.cv-liste { display: grid; gap: 8px; }
+.cv-liste:empty { display: none; }
+.med-chercheur { margin-bottom: 34px; }
+.med-chercheur .cv-liste { margin-top: 12px; max-height: 62vh; overflow: auto; }
+.cv-tete { margin: 4px 2px 0; font-size: .78rem; font-weight: 600; color: var(--l-texte-3, var(--texte-2)); }
+.cv-res { display: grid; gap: 4px; width: 100%; text-align: left; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--l-filet, var(--filet)); background: transparent; color: inherit; font: inherit; cursor: pointer; transition: border-color .2s, background .2s; }
+.med-chercheur .cv-res { background: var(--blanc); }
+.cv-res:hover, .cv-res:focus-visible { border-color: var(--braise); }
+.cv-res b { font-size: .92rem; }
+.cv-res span { font-family: var(--serif); line-height: 1.5; font-size: .98rem; }
+.cv-res mark, .res mark { background: rgba(244,190,79,.38); color: inherit; border-radius: 3px; padding: 0 1px; }
+.cv-tout { justify-self: start; min-height: 44px; border: 0; background: none; color: var(--l-accent, var(--braise-f)); font: 700 .9rem var(--sans); cursor: pointer; padding: 0 4px; }
+.chercheur .cv-liste:not(:empty) + .aide-recherche { display: none; }
+.res-titre { margin: 22px 0 8px; font-weight: 800; font-size: .95rem; }
+.resultats .res-top { border: 1.5px solid var(--braise); border-radius: 18px; padding: 16px 18px; }
+/* ---------- Barre audio déplaçable ---------- */
+.ecoute { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; padding-top: 16px; }
+.ecoute input, .ecoute select { touch-action: auto; }
+.eco-poignee { position: absolute; top: 0; left: 50%; width: 90px; height: 16px; transform: translateX(-50%); }
+.eco-poignee::after { content: ''; position: absolute; top: 6px; left: 50%; width: 38px; height: 4px; margin-left: -19px; border-radius: 4px; background: rgba(243,239,230,.34); }
+.eco-outils { display: flex; gap: 6px; }
+.eco-mini { width: 38px; height: 38px; border-radius: 50%; border: 0; background: rgba(243,239,230,.1); color: #F3EFE6; display: grid; place-items: center; cursor: pointer; }
+.eco-mini:hover { background: rgba(243,239,230,.2); }
+.eco-mini .m-plus, .ecoute.mini .eco-mini .m-moins { display: none; }
+.ecoute.mini .eco-mini .m-plus { display: inline; }
+.ecoute.mini { width: auto; max-width: calc(100vw - 16px); left: auto; right: 12px; transform: none; animation: none; grid-template-columns: auto auto auto; gap: 10px; padding: 7px 8px; border-radius: 999px; }
+.ecoute.mini .eco-poignee, .ecoute.mini .eco-nom, .ecoute.mini .eco-piste, .ecoute.mini .eco-choix, .ecoute.mini .eco-credit, .ecoute.mini .eco-x { display: none; }
+.ecoute.mini .eco-jouer { width: 44px; height: 44px; }
+.ecoute.mini .eco-ref { font-size: .84rem; max-width: 40vw; }
+body .ecoute.libre { right: auto; bottom: auto; transform: none; animation: none; transition: left .22s ease-out, top .22s ease-out; }
+body .ecoute.tire { cursor: grabbing; transition: none; box-shadow: 0 34px 80px -12px rgba(23,18,31,.75); }
+body.a-ecoute.eco-libre .selection { bottom: max(18px, env(safe-area-inset-bottom)); }
+@media (max-width: 760px) { body.a-ecoute.eco-libre .selection { bottom: calc(var(--onglets) + var(--bas) + 10px); } }
