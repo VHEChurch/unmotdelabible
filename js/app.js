@@ -1,5 +1,5 @@
 import { morphFr } from './morph.js?v=3';
-import { creerAdresses, TITRES, titreComplet, SITE } from './adresses.js?v=1';
+import { creerAdresses, TITRES, titreComplet, SITE, slug } from './adresses.js?v=2';
 import { pageCapsule, pageLivres, capsulesDuChapitre, videoWeb, heros, suiteAccueil } from './gabarits.js?v=2';
 // Un mot de la Bible · site
 const $ = (s, r = document) => r.querySelector(s);
@@ -96,6 +96,7 @@ async function init() {
 
 // ---------- Préférences ----------
 const PREF_DEF = { v: 'lsg', v2: null, v3: null, livre: 'JHN', chap: 1, strong: false, numeros: false, theme: 'papier', taille: 1.22, mise: 'auto', jesus: true, copieNum: true, copieRef: 'fin', copieGuil: true, strongSrc: 'org' };
+PREF_DEF.vitesse = 1;
 const pref = { ...PREF_DEF, ...JSON.parse(localStorage.getItem('umb-lecteur') || '{}') };
 const sauver = () => localStorage.setItem('umb-lecteur', JSON.stringify(pref));
 document.documentElement.dataset.theme = pref.theme;
@@ -212,7 +213,11 @@ const mentionDirecte = (v) => (PAR_V[v]?.direct ? ` · <a href="https://www.bibl
 
 // ---------- Outils d'interface ----------
 let toastT;
-function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('vu'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('vu'), 2200); }
+function toast(msg, { annuler } = {}) {
+  const t = $('#toast'); t.textContent = msg; t.classList.toggle('avec-action', !!annuler);
+  if (annuler) { const b = document.createElement('button'); b.textContent = 'Annuler'; b.onclick = () => { t.classList.remove('vu'); annuler(); }; t.append(b); }
+  t.classList.add('vu'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('vu'), annuler ? 5000 : 2200);
+}
 async function copier(txt, msg = 'Copié') {
   try { await navigator.clipboard.writeText(txt); }
   catch { const ta = document.createElement('textarea'); ta.value = txt; document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
@@ -277,12 +282,12 @@ function route() {
   if (!debut) delete app.dataset.fabrique;
   arreterMeditation(); fermerFeuille(); fermerPanneau(); $('#selection').hidden = true;
   document.body.classList.toggle('lecture', page === 'bible' || page === 'recherche');
-  $$('.tete-nav a, .tete-don').forEach((a) => a.classList.toggle('actif', a.dataset.nav === ({ recherche: 'bible', livres: 'bible', capsule: 'mots', strong: 'lexique' }[page] ?? page)));
-  const onglet = ['recherche'].includes(page) ? 'bible' : ['projet', 'versions', 'soutenir', 'lexique', 'strong', 'meditation', 'confidentialite', 'contact'].includes(page) ? 'plus' : page === 'capsule' ? 'mots' : page === 'livres' ? 'bible' : page;
+  $$('.tete-nav a, .tete-don').forEach((a) => a.classList.toggle('actif', a.dataset.nav === ({ recherche: 'bible', livres: 'bible', capsule: 'mots', strong: 'lexique', plan: 'ma-bible' }[page] ?? page)));
+  const onglet = ['recherche'].includes(page) ? 'bible' : ['projet', 'versions', 'soutenir', 'lexique', 'strong', 'meditation', 'confidentialite', 'contact'].includes(page) ? 'plus' : page === 'capsule' ? 'mots' : page === 'livres' ? 'bible' : page === 'plan' ? 'ma-bible' : page;
   $$('#onglets [data-onglet]').forEach((a) => { const on = a.dataset.onglet === onglet; a.classList.toggle('actif', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   document.body.classList.remove('barres-cachees');
-  const vues = { livres: pageTousLivres, capsule: pageUneCapsule, introuvable: pageIntrouvable, plan: pagePlan, meditation: pageMeditation, '': () => { accueil(); carteInstaller(); cartePlanAccueil(); }, bible: lecteur, recherche: recherche, strong: pageStrong, lexique: pageLexique, mots: pageMots, projet: pageProjet, soutenir: pageSoutenir, versions: pageVersions, confidentialite: pageConfidentialite, contact: pageContact };
-  const T = { '': 'accueil', bible: null, livres: null, capsule: null, strong: null, recherche: 'bible', introuvable: 'autre' };
+  const vues = { livres: pageTousLivres, capsule: pageUneCapsule, introuvable: pageIntrouvable, plan: pagePlan, 'ma-bible': (r) => moduleMB().then((m) => m.pageMaBible(ctxMB(), r)), meditation: pageMeditation, '': () => { accueil(); carteInstaller(); cartePlanAccueil(); }, bible: lecteur, recherche: recherche, strong: pageStrong, lexique: pageLexique, mots: pageMots, projet: pageProjet, soutenir: pageSoutenir, versions: pageVersions, confidentialite: pageConfidentialite, contact: pageContact };
+  const T = { 'ma-bible': 'ma-bible', '': 'accueil', bible: null, livres: null, capsule: null, strong: null, recherche: 'bible', introuvable: 'autre' };
   if (page === 'mots') entete('mots', [MOTS.length]);
   else if (page === 'meditation' && rest[0] === 'theme') { const t = MED_THEMES.find((x) => x.id === rest[1]); if (t) entete('theme', [t]); }
   else if (!(page in T)) entete(page, [], { index: !rest.length });
@@ -499,6 +504,8 @@ async function rendreChapitre() {
   $$('[data-retirer]', zone).forEach((b) => b.addEventListener('click', () => { pref.v3 = null; sauver(); rendreChapitre(); majSelection(); }));
   zone.onclick = clicTexte;
   for (const k of LEC.sel) $$(`[data-v="${k}"]`, zone).forEach((e) => e.classList.add('sel'));
+  marquerMB();
+  noterLecture(v, code, c);
   majSelection();
   majEcouter();
   bandeauPlan();
@@ -518,6 +525,7 @@ function clicTexte(e) {
   if (ow) { $$('.ow.actif, .w.actif').forEach((x) => x.classList.remove('actif')); ow.classList.add('actif'); ouvrirStrong(ow.dataset.s, { forme: { w: ow.dataset.w, m: ow.dataset.m } }); return; }
   const w = e.target.closest('.w');
   if (w) { $$('.w.actif').forEach((x) => x.classList.remove('actif')); w.classList.add('actif'); ouvrirStrong(w.dataset.s, { autres: w.dataset.all.split(' ') }); return; }
+  const mq = e.target.closest('[data-note]'); if (mq) { const n = MB.notes[mq.dataset.note]; if (n) ouvrirNote(n); return; }
   const v = e.target.closest('.v'); if (!v) return;
   if (window.getSelection()?.toString().length > 2) return;
   const k = +v.dataset.v;
@@ -542,12 +550,18 @@ function majSelection() {
   const autres = versionsAutres();
   s.innerHTML = `<span class="ref">${esc(refTxt(LEC.code, LEC.c, vs))}</span>
     <button class="prim" id="s-copier">Copier</button>${autres.length ? `<button id="s-copier2">Copier les ${autres.length + 1}</button>` : ''}
+    <button id="s-surligner"><i class="pt-couleurs" aria-hidden="true"></i>Surligner</button><button id="s-note">Note</button>
+    <button id="s-fav" class="${favDe(LEC.code, LEC.c, vs) ? 'actif' : ''}" aria-pressed="${!!favDe(LEC.code, LEC.c, vs)}" aria-label="Favori">${ic('etoile', 18)}</button><button id="s-image">Image</button>
     <button id="s-mediter">Méditer</button><button id="s-toutes">Toutes les versions</button><button id="s-lien">Lien</button>
     <button class="x" id="s-x" aria-label="Annuler la sélection">${ICO.x}</button>`;
   s.hidden = false;
   $('#s-copier').onclick = async () => copier(await texteCopie(LEC.v, vs), 'Versets copiés');
   $('#s-copier2') && ($('#s-copier2').onclick = async () => { const blocs = []; for (const x of [LEC.v, ...autres]) blocs.push(await texteCopie(x, vs)); copier(blocs.join('\n\n'), `${blocs.length} versions copiées`); });
   $('#s-toutes').onclick = () => toutesVersions(vs);
+  $('#s-surligner').onclick = () => paletteSurlignage(vs);
+  $('#s-note').onclick = () => ouvrirNote(MB.notes[idPassage(LEC.code, LEC.c, vs)] ?? { code: LEC.code, c: LEC.c, vs, v: LEC.v });
+  $('#s-fav').onclick = () => basculerFavori(vs);
+  $('#s-image').onclick = () => moduleMB().then((m) => m.carteVerset(ctxMB(), { code: LEC.code, c: LEC.c, vs, v: LEC.v }));
   $('#s-mediter').onclick = () => { if (vs[vs.length - 1] - vs[0] > 11) return toast('Choisissez au plus 12 versets à méditer'); aller(lienMed(versionMed(LEC.v, LEC.code), LEC.code, LEC.c, [vs[0], vs[vs.length - 1]])); };
   $('#s-lien').onclick = () => copier(SITE + versURL(`#/bible/${LEC.v}/${LEC.code}/${LEC.c}/${vs[0]}${vs.length > 1 ? '-' + vs[vs.length - 1] : ''}`), 'Lien copié');
   $('#s-x').onclick = () => { LEC.sel.clear(); $$('.v.sel').forEach((x) => x.classList.remove('sel')); majSelection(); };
@@ -614,7 +628,7 @@ function lecteurAudio() {
   d.innerHTML = `<audio preload="none"></audio><span class="eco-poignee" title="Glissez pour déplacer, double-clic pour remettre en place" aria-hidden="true"></span>
     <button class="eco-jouer" aria-label="Lecture">${ICO.play ?? '▶'}</button>
     <div class="eco-info"><a class="eco-ref" href="#"></a><small class="eco-nom"></small></div>
-    <div class="eco-piste"><input type="range" class="eco-barre" min="0" max="1000" value="0" aria-label="Position"><span class="eco-temps">0:00</span></div>
+    <div class="eco-piste"><input type="range" class="eco-barre" min="0" max="1000" value="0" aria-label="Position"><span class="eco-temps">0:00</span><button class="eco-pt eco-vitesse" aria-label="Vitesse de lecture">1×</button><button class="eco-pt eco-minut" aria-label="Minuterie d’arrêt">${ic('minute', 16)}<span></span></button></div>
     <select class="eco-choix" aria-label="Enregistrement" hidden></select>
     <span class="eco-outils"><button class="eco-mini"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="m-moins" d="M8.5 3.5v5h-5M11.500 16.500v-5h5"/><path class="m-plus" d="M12 3.500h4.500V8M8 16.500H3.500V12"/></svg></button><button class="eco-x" aria-label="Fermer le lecteur">${ICO.x}</button></span>
     <p class="eco-credit"></p>`;
@@ -622,6 +636,10 @@ function lecteurAudio() {
   const au = $('audio', d);
   $('.eco-jouer', d).onclick = () => (au.paused ? au.play() : au.pause());
   $('.eco-x', d).onclick = fermerEcoute;
+  const vit = $('.eco-vitesse', d); const poserVitesse = () => { au.defaultPlaybackRate = au.playbackRate = pref.vitesse; vit.textContent = String(pref.vitesse).replace('.', ',') + '×'; vit.classList.toggle('actif', pref.vitesse !== 1); };
+  vit.onclick = () => { const l = [1, 1.25, 1.5, 2, 0.75]; pref.vitesse = l[(l.indexOf(pref.vitesse) + 1) % l.length]; sauver(); poserVitesse(); toast('Vitesse ' + vit.textContent); };
+  au.addEventListener('loadedmetadata', poserVitesse); poserVitesse();
+  $('.eco-minut', d).onclick = () => basculerMinuterie();
   $('.eco-credit', d).onclick = (e) => { if (!e.target.closest('a')) e.currentTarget.classList.toggle('ouvert'); };
   $('.eco-barre', d).oninput = (e) => { if (au.duration) au.currentTime = (e.target.value / 1000) * au.duration; };
   $('.eco-choix', d).onchange = (e) => { ECO.rec = (AUDIOS ?? []).find((a) => a.stable_id === e.target.value) ?? ECO.rec; ECO.manuel = true; ecouter(ECO.code, ECO.c, { depuis: versetLu() }); };
@@ -633,6 +651,7 @@ function lecteurAudio() {
     const k = versetLu(); if (k !== ECO.vu) { ECO.vu = k; surlignerLu(true); majRefEcoute(); }
   });
   au.addEventListener('ended', () => {
+    if (MINUT.chap) { arreterMinuterie(); surlignerLu(); toast('Minuterie : lecture arrêtée en fin de chapitre'); return; }
     const n = chapAudioSuivant(); if (!n) { surlignerLu(); return; }
     ECO.suite = true; ECO.code = n.code; ECO.c = n.c;
     const v = PAR_V[LEC?.v]?.livres[n.code] ? LEC.v : 'lsg';
@@ -700,6 +719,7 @@ async function ecouter(code, c, { depuis } = {}) {
 }
 function fermerEcoute() {
   if (!ECO.el) return;
+  arreterMinuterie();
   const au = $('audio', ECO.el); au.pause(); au.removeAttribute('src'); au.load();
   ECO.el.hidden = true; ECO.vu = 0; ECO.suite = false; document.body.classList.remove('a-ecoute'); surlignerLu();
 }
@@ -1106,7 +1126,7 @@ function pageConfidentialite() {
     <span class="surtitre">Confidentialité</span><h1 class="h2">Ce qui est à vous <span class="or">reste à vous.</span></h1>
     <p class="chapo">Pas de compte, pas de publicité, pas de mesure d’audience, pas de cookies de notre part. Nous ne recevons ni vos notes, ni vos prières, ni vos recherches.</p>
     <h2>Ce qui est gardé sur votre appareil</h2>
-    <ul><li>Vos réglages de lecture et votre dernier chapitre</li><li>Votre plan de lecture et votre progression</li><li>Votre carnet de méditation et vos prières enregistrées</li><li>Une copie des pages et des chapitres déjà ouverts, pour lire sans connexion</li></ul>
+    <ul><li>Vos réglages de lecture et votre dernier chapitre</li><li>Vos surlignages, notes, favoris et votre historique de lecture</li><li>Votre plan de lecture et votre progression</li><li>Votre carnet de méditation et vos prières enregistrées</li><li>Une copie des pages et des chapitres déjà ouverts, pour lire sans connexion</li></ul>
     <p>Ces données ne sont pas synchronisées. Elles disparaissent si vous effacez les données du navigateur ou si vous changez d’appareil : copiez dans un autre endroit ce qui compte pour vous.</p>
     <h2>Le micro et la dictée</h2>
     <p>Quand vous touchez le micro pendant une méditation, votre voix est enregistrée sur votre appareil seulement.</p>
@@ -1118,14 +1138,14 @@ function pageConfidentialite() {
     </ul>
     <p>Les liens vers YouTube, Instagram, TikTok, Facebook ou bible.com ouvrent des sites qui ont leurs propres règles.</p>
     <h2>Effacer mes données</h2>
-    <p>Ce bouton efface de cet appareil vos réglages, votre plan, votre carnet et vos enregistrements.</p>
+    <p>Ce bouton efface de cet appareil vos réglages, vos surlignages, notes et favoris, votre historique, votre plan, votre carnet et vos enregistrements. Pensez à <a href="#/ma-bible">télécharger une sauvegarde</a> avant.</p>
     <p><button class="btn" id="cf-effacer">Effacer mes données</button></p>
     <h2>Une question ?</h2>
     <p>Écrivez à <a href="mailto:${COURRIEL}">${COURRIEL}</a>. Responsable : ${RESPONSABLE}, Edmonton (Canada).</p>
-    <p class="maj">Mise à jour : 21 décembre 2026</p>
+    <p class="maj">Mise à jour : 22 décembre 2026</p>
   </div>`;
   $('#cf-effacer').onclick = () => {
-    const f = ouvrirFeuille(`<div class="feuille-tete"><h2>Tout effacer ?</h2></div><div class="feuille-corps"><p>Vos réglages, votre plan de lecture, votre carnet et vos prières enregistrées seront effacés de cet appareil. Cela ne peut pas être annulé.</p><div class="med-actions"><button class="btn btn-braise" id="cf-oui">Tout effacer</button><button class="btn" id="cf-non">Annuler</button></div></div>`);
+    const f = ouvrirFeuille(`<div class="feuille-tete"><h2>Tout effacer ?</h2></div><div class="feuille-corps"><p>Vos réglages, vos surlignages, notes et favoris, votre historique, votre plan de lecture, votre carnet et vos prières enregistrées seront effacés de cet appareil. Cela ne peut pas être annulé.</p><div class="med-actions"><button class="btn btn-braise" id="cf-oui">Tout effacer</button><button class="btn" id="cf-non">Annuler</button></div></div>`);
     $('#cf-non', f).onclick = fermerFeuille;
     $('#cf-oui', f).onclick = () => {
       Object.keys(localStorage).filter((k) => k.startsWith('umb-')).forEach((k) => localStorage.removeItem(k));
@@ -1193,6 +1213,7 @@ function menuPlus() {
   const f = ouvrirFeuille(`<div class="feuille-tete"><h2>Un mot de la Bible</h2><button class="ico-btn" id="m-x" aria-label="Fermer">${ICO.x}</button></div>
     <div class="feuille-corps menu-plus">
       ${estInstallee() ? '' : `<button class="ligne-menu mise-avant" id="m-installer"><img src="img/icone-192.png" alt="" width="44" height="44"><span><b>Installer l’application</b><small>Sur l’écran d’accueil, en plein écran</small></span></button>`}
+      <a class="ligne-menu" href="#/ma-bible"><span class="pastille-ico">${ic('etoile')}</span><span><b>Ma Bible</b><small>Surlignages, notes, favoris, sauvegarde</small></span></a>
       <a class="ligne-menu" href="#/meditation"><span class="pastille-ico">${ic('meditation')}</span><span><b>Méditation guidée</b><small>Un verset, sept étapes, votre carnet</small></span></a>
       <a class="ligne-menu" href="#/lexique"><span class="pastille-ico">${ic('lexique')}</span><span><b>Lexique grec et hébreu</b><small>Les mots de Strong, en français</small></span></a>
       <a class="ligne-menu" href="#/projet"><span class="pastille-ico">${ic('projet')}</span><span><b>Le projet</b><small>La vision et ce qui arrive</small></span></a>
@@ -2013,4 +2034,112 @@ function rendreMobile(d) {
   $('.eco-poignee', d).addEventListener('dblclick', () => { etat.x = etat.y = null; poser(); garder(); });
   addEventListener('resize', poser); new ResizeObserver(() => { if (!g) poser(); }).observe(d);
   poser();
+}
+
+// ======================================================================
+// MA BIBLE · surlignages, notes, favoris, historique (sur l'appareil, sans compte)
+// ======================================================================
+const CLE_MB = 'umb-mabible';
+const MB = (() => { const vide = { surl: {}, notes: {}, fav: {}, hist: [] }; try { return { ...vide, ...JSON.parse(localStorage.getItem(CLE_MB) || '{}') }; } catch { return vide; } })();
+let mbPersiste = false;
+function sauverMB() {
+  try { localStorage.setItem(CLE_MB, JSON.stringify(MB)); } catch { toast('L’appareil est plein : téléchargez une sauvegarde de Ma Bible'); }
+  // demande au navigateur de ne pas effacer ces données quand il manque de place
+  if (!mbPersiste && navigator.storage?.persist) { mbPersiste = true; navigator.storage.persist().catch(() => {}); }
+}
+const idPassage = (code, c, vs) => { const s = [...vs].sort((a, b) => a - b); return `${code}.${c}.${s[0]}${s.length > 1 ? '-' + s[s.length - 1] : ''}`; };
+const favDe = (code, c, vs) => MB.fav[idPassage(code, c, vs)];
+let moduleMBp = null;
+const moduleMB = () => (moduleMBp ??= import('./mabible.js?v=1').catch((e) => { moduleMBp = null; toast('Vérifiez votre connexion'); throw e; }));
+const ctxMB = () => ({ $, $$, esc, ic, ICO, toast, copier, ouvrirFeuille, fermerFeuille, aller, norm, slug, livreDe, livreJSON, plat, refTxt, PAR_V, VERSIONS, LIVRES, MB, sauverMB, planActif, carnet, idbMed, app, pref, ouvrirNote });
+
+function marquerMB() {
+  const z = $('#c1'); if (!z || !LEC) return;
+  $$('.v', z).forEach((e) => { e.className = e.className.replace(/\s?hl-[a-z]+|\s?a-fav/g, ''); });
+  $$('.marque-note', z).forEach((e) => e.remove());
+  const pre = `${LEC.code}.${LEC.c}.`;
+  for (const [k, s] of Object.entries(MB.surl)) if (k.startsWith(pre)) $$(`.v[data-v="${k.slice(pre.length)}"]`, z).forEach((e) => e.classList.add('hl-' + s.c));
+  for (const [id, f] of Object.entries(MB.fav)) if (f.code === LEC.code && f.c === LEC.c) for (const k of f.vs) $$(`.v[data-v="${k}"]`, z).forEach((e) => e.classList.add('a-fav'));
+  for (const [id, n] of Object.entries(MB.notes)) if (n.code === LEC.code && n.c === LEC.c) {
+    const e = $(`.v[data-v="${n.vs[n.vs.length - 1]}"]`, z); if (!e) continue;
+    const b = document.createElement('button'); b.className = 'marque-note'; b.dataset.note = id; b.setAttribute('aria-label', 'Ma note sur ' + refTxt(n.code, n.c, n.vs)); b.title = n.t.slice(0, 120);
+    b.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v12l-4 4H5z" fill="currentColor"/></svg>';
+    e.append(b);
+  }
+}
+function viderSelection() { LEC.sel.clear(); $$('.v.sel').forEach((x) => x.classList.remove('sel')); majSelection(); }
+function paletteSurlignage(vs) {
+  const s = $('#selection'); const deja = vs.some((k) => MB.surl[`${LEC.code}.${LEC.c}.${k}`]);
+  s.innerHTML = `<span class="ref">Surligner</span>${[['or', 'Or'], ['braise', 'Braise'], ['menthe', 'Menthe'], ['ciel', 'Ciel'], ['lilas', 'Lilas']].map(([c, n]) => `<button class="pt hl-${c}" data-c="${c}" aria-label="${n}" title="${n}"></button>`).join('')}
+    ${deja ? '<button id="s-sans">Retirer</button>' : ''}<button class="x" id="s-retour" aria-label="Retour">${ICO.x}</button>`;
+  $$('[data-c]', s).forEach((b) => (b.onclick = () => {
+    const d = new Date().toISOString();
+    for (const k of vs) MB.surl[`${LEC.code}.${LEC.c}.${k}`] = { c: b.dataset.c, v: LEC.v, d };
+    sauverMB(); marquerMB(); viderSelection(); toast(vs.length > 1 ? 'Versets surlignés' : 'Verset surligné');
+  }));
+  $('#s-sans', s) && ($('#s-sans', s).onclick = () => { for (const k of vs) delete MB.surl[`${LEC.code}.${LEC.c}.${k}`]; sauverMB(); marquerMB(); viderSelection(); toast('Surlignage retiré'); });
+  $('#s-retour', s).onclick = majSelection;
+  $('[data-c]', s).focus();
+}
+function basculerFavori(vs) {
+  const id = idPassage(LEC.code, LEC.c, vs);
+  if (MB.fav[id]) { delete MB.fav[id]; toast('Retiré des favoris'); }
+  else { MB.fav[id] = { code: LEC.code, c: LEC.c, vs: [...vs].sort((a, b) => a - b), v: LEC.v, d: new Date().toISOString() }; toast('Ajouté aux favoris · Ma Bible'); }
+  sauverMB(); marquerMB(); majSelection();
+}
+function ouvrirNote(n, apres) {
+  const id = idPassage(n.code, n.c, n.vs); const existe = !!MB.notes[id];
+  const f = ouvrirFeuille(`<div class="feuille-tete"><h2>Note · ${esc(refTxt(n.code, n.c, n.vs))}</h2><button class="ico-btn" id="n-x" aria-label="Fermer">${ICO.x}</button></div>
+    <div class="feuille-corps note-feuille"><p class="note-verset" id="n-v"></p>
+      <textarea id="n-t" rows="7" placeholder="Ce que ce verset me dit, une idée de message, une prière…" aria-label="Ma note">${esc(n.t ?? '')}</textarea>
+      <div class="mb-boutons"><button class="btn btn-braise" id="n-ok">Enregistrer</button>${existe ? '<button class="btn" id="n-suppr">Supprimer la note</button>' : ''}<a class="lien-fleche" href="#/ma-bible/notes">Toutes mes notes</a></div>
+      <p class="note-aide">Votre note reste sur cet appareil.</p></div>`);
+  const v = PAR_V[n.v] && !PAR_V[n.v].direct && PAR_V[n.v].livres[n.code] ? n.v : 'lsg';
+  livreJSON(v, n.code, n.c).then((l) => { const ch = l[n.c - 1] ?? []; $('#n-v', f).textContent = n.vs.map((k) => plat(ch[k - 1])).join(' '); }).catch(() => {});
+  const ta = $('#n-t', f); setTimeout(() => ta.focus(), 50);
+  $('#n-x', f).onclick = fermerFeuille;
+  const fin = () => { sauverMB(); fermerFeuille(); if ($('.lecteur')) { marquerMB(); if (LEC?.sel.size) viderSelection(); } apres?.(); };
+  $('#n-ok', f).onclick = () => {
+    const t = ta.value.trim();
+    if (!t) { if (existe) delete MB.notes[id]; fin(); return; }
+    const maint = new Date().toISOString();
+    MB.notes[id] = { code: n.code, c: n.c, vs: [...n.vs].sort((a, b) => a - b), v: n.v, t, d: MB.notes[id]?.d ?? maint, m: maint };
+    fin(); toast('Note enregistrée');
+  };
+  $('#n-suppr', f) && ($('#n-suppr', f).onclick = () => { const avant = MB.notes[id]; delete MB.notes[id]; fin(); toast('Note supprimée', { annuler: () => { MB.notes[id] = avant; sauverMB(); if ($('.lecteur')) marquerMB(); apres?.(); } }); });
+  ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) $('#n-ok', f).click(); });
+}
+function noterLecture(v, code, c) {
+  const h = MB.hist[0];
+  if (h && h.code === code && h.c === c) { if (h.v !== v) { h.v = v; sauverMB(); } return; }
+  MB.hist = [{ code, c, v, d: new Date().toISOString() }, ...MB.hist.filter((x) => !(x.code === code && x.c === c))].slice(0, 300);
+  sauverMB();
+}
+
+// ---------- minuterie de l'audio ----------
+const MINUT = { fin: 0, chap: false, t: null };
+function arreterMinuterie() { clearInterval(MINUT.t); Object.assign(MINUT, { fin: 0, chap: false, t: null }); majMinuterie(); }
+function majMinuterie() {
+  const b = ECO.el && $('.eco-minut', ECO.el); if (!b) return;
+  const reste = MINUT.fin ? Math.max(0, Math.ceil((MINUT.fin - Date.now()) / 60000)) : 0;
+  $('span', b).textContent = MINUT.chap ? 'fin' : reste ? reste + ' min' : '';
+  b.classList.toggle('actif', MINUT.chap || !!MINUT.fin);
+  b.setAttribute('aria-label', MINUT.chap ? 'Arrêt en fin de chapitre' : reste ? `Arrêt dans ${reste} minutes` : 'Minuterie d’arrêt');
+}
+function basculerMinuterie() {
+  const etapes = [['chap'], [15], [30], [60], [0]];
+  const cur = MINUT.chap ? 0 : MINUT.fin ? [15, 30, 60].indexOf(MINUT.duree) + 1 : 4;
+  const [n] = etapes[(cur + 1) % etapes.length];
+  clearInterval(MINUT.t); Object.assign(MINUT, { fin: 0, chap: false, t: null, duree: 0 });
+  if (n === 'chap') { MINUT.chap = true; toast('Arrêt à la fin du chapitre'); }
+  else if (n) {
+    Object.assign(MINUT, { fin: Date.now() + n * 60000, duree: n });
+    MINUT.t = setInterval(() => {
+      majMinuterie(); if (Date.now() < MINUT.fin) return;
+      const au = $('audio', ECO.el); let vol = 1; const f = setInterval(() => { vol -= 0.1; au.volume = Math.max(0, vol); if (vol <= 0) { clearInterval(f); au.pause(); au.volume = 1; } }, 250);
+      arreterMinuterie(); toast('Minuterie : lecture arrêtée');
+    }, 10000);
+    toast(`Arrêt dans ${n} minutes`);
+  } else toast('Minuterie désactivée');
+  majMinuterie();
 }
