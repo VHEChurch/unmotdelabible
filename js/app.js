@@ -1,6 +1,6 @@
 import { morphFr } from './morph.js?v=3';
 import { creerAdresses, TITRES, titreComplet, SITE, slug } from './adresses.js?v=3';
-import { pageCapsule, pageLivres, capsulesDuChapitre, videoWeb, heros, suiteAccueil, pageListeParcours, pageParcours, pageJourParcours } from './gabarits.js?v=3';
+import { pageCapsule, pageLivres, capsulesDuChapitre, videoWeb, heros, suiteAccueil, pageListeParcours, pageParcours, pageJourParcours } from './gabarits.js?v=4';
 // Un mot de la Bible · site
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];

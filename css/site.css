@@ -1275,6 +1275,7 @@ a.pc-carte:hover { transform: translateY(-3px); border-color: var(--braise); box
 .pj-cap p { margin: 0 0 8px; color: var(--texte-2); }
 .pj-cap .lien-fleche { display: inline-block; margin: 4px 16px 0 0; }
 .pj-grec .grec, .pj-lex .grec { font-family: var(--grec); font-size: 2rem; color: var(--encre); }
+.pj-grec .hebreu, .pj-lex .hebreu, .pc-jours-liste .hebreu { font-family: var(--hebreu); }
 .pj-lex { display: flex; gap: 20px; align-items: center; padding: 20px 24px; border-radius: 20px; background: var(--blanc); border: 1px solid var(--filet); color: var(--encre); text-decoration: none; }
 .pj-lex:hover { border-color: var(--braise); }
 .pj-lex span:last-child { display: flex; flex-direction: column; }

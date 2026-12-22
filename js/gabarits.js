@@ -136,10 +136,12 @@ export function pageParcours(p, url) {
     <h1 class="h2">${esc(p.titre)}. <span class="or">${esc(p.sous)}.</span></h1>
     <p class="chapo">${esc(p.intro)}</p>
     <div class="pc-actions" id="pc-actions"><a class="btn btn-braise" href="${url(`parcours/${p.id}/1`)}">Commencer le jour 1</a></div>
-    <ol class="pc-jours-liste">${p.jours.map((j) => `<li data-jour="${j.n}"><a href="${url(`parcours/${p.id}/${j.n}`)}"><span class="pc-n">${j.n}</span><span><b>${esc(j.titre)}</b><small>${esc(j.lecture.ref)} · <span class="grec" lang="el">${esc(j.mot.l)}</span></small></span><i class="pc-coche" aria-hidden="true"></i></a></li>`).join('')}</ol>
+    <ol class="pc-jours-liste">${p.jours.map((j) => `<li data-jour="${j.n}"><a href="${url(`parcours/${p.id}/${j.n}`)}"><span class="pc-n">${j.n}</span><span><b>${esc(j.titre)}</b><small>${esc(j.lecture.ref)} · <span ${motLang(j.mot.strong)}>${esc(j.mot.l)}</span></small></span><i class="pc-coche" aria-hidden="true"></i></a></li>`).join('')}</ol>
   </div>`;
 }
 // capsule : la fiche publiée de la capsule du jour, s'il y en a une (sinon le mot renvoie au lexique)
+// mot du jour : grec, ou hébreu (de droite à gauche)
+const motLang = (s) => (s?.[0] === 'H' ? 'class="grec hebreu" lang="he" dir="rtl"' : 'class="grec" lang="el"');
 export function pageJourParcours(p, j, url, { capsule } = {}) {
   const [code, c] = [j.lecture.code, j.lecture.c];
   return `<div class="page page-jour"><nav class="fil" aria-label="Fil d’Ariane"><a href="${url('parcours')}">Parcours guidés</a> <span aria-hidden="true">›</span> <a href="${url('parcours/' + p.id)}">${esc(p.titre)}</a> <span aria-hidden="true">›</span> <span>Jour ${j.n}</span></nav>
@@ -153,8 +155,8 @@ export function pageJourParcours(p, j, url, { capsule } = {}) {
     </section>
     <section class="pj-bloc"><h2><span>2</span>Comprendre</h2>${j.texte.map((t) => `<p>${esc(t)}</p>`).join('')}</section>
     <section class="pj-bloc pj-mot"><h2><span>3</span>Le mot</h2>
-      ${capsule ? `<div class="pj-cap">${vignette(capsule, url)}<div><p class="pj-grec"><span class="grec" lang="el">${esc(j.mot.l)}</span> <i>${esc(j.mot.x)}</i></p><p>${esc(j.mot.g)}</p><a class="lien-fleche" href="${url('capsule/' + capsule.id)}">Voir la capsule en une minute</a> <a class="lien-fleche" href="${url('strong/' + j.mot.strong)}">Le mot dans le lexique</a></div></div>`
-      : `<a class="pj-lex" href="${url('strong/' + j.mot.strong)}"><span class="grec" lang="el">${esc(j.mot.l)}</span><span><i>${esc(j.mot.x)}</i><b>${esc(j.mot.g)}</b><small>Ouvrir la fiche du lexique</small></span></a>`}
+      ${capsule ? `<div class="pj-cap">${vignette(capsule, url)}<div><p class="pj-grec"><span ${motLang(j.mot.strong)}>${esc(j.mot.l)}</span> <i>${esc(j.mot.x)}</i></p><p>${esc(j.mot.g)}</p><a class="lien-fleche" href="${url('capsule/' + capsule.id)}">Voir la capsule en une minute</a> <a class="lien-fleche" href="${url('strong/' + j.mot.strong)}">Le mot dans le lexique</a></div></div>`
+      : `<a class="pj-lex" href="${url('strong/' + j.mot.strong)}"><span ${motLang(j.mot.strong)}>${esc(j.mot.l)}</span><span><i>${esc(j.mot.x)}</i><b>${esc(j.mot.g)}</b><small>Ouvrir la fiche du lexique</small></span></a>`}
     </section>
     <section class="pj-bloc"><h2><span>4</span>Réfléchir</h2><ul class="pj-questions">${j.questions.map((q) => `<li>${esc(q)}</li>`).join('')}</ul></section>
     <section class="pj-bloc pj-priere"><h2><span>5</span>Prier</h2><p>${esc(j.priere)}</p></section>
