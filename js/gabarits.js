@@ -47,3 +47,74 @@ export function pageLivres(ver, livres, url) {
   return `<div class="page page-livres"><span class="surtitre">${esc(ver.nom)}</span><h1 class="h2">Tous les livres <span class="or">de la Bible</span></h1><p class="chapo">Choisissez un livre et un chapitre. Vous pourrez ensuite comparer les versions et ouvrir chaque mot en hébreu ou en grec.</p>
     ${['at', 'nt', 'dc'].map((k) => { const l = de(k); return l.length ? `<h2>${g[k]}</h2><div class="livres-liste">${l.map((x) => `<section><h3>${esc(x.nom)}</h3><p>${ver.livres[x.code].map((_, i) => `<a href="${url(`bible/${ver.id}/${x.code}/${i + 1}`)}" aria-label="${esc(x.nom)} ${i + 1}">${i + 1}</a>`).join('')}</p></section>`).join('')}</div>` : ''; }).join('')}</div>`;
 }
+
+// ---------- Accueil (le haut de page est identique à l'avance et dans l'application : il n'est jamais redessiné) ----------
+const LOUPE = '<svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="m13 13 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+const JOUER = '<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
+const MUR = 'λόγος ἀγάπη χάρις πίστις ἐλπίς ζωή φῶς εἰρήνη δόξα ἀλήθεια πνεῦμα σωτηρία καρδία ὁδός ἐκκλησία βασιλεία ἄφεσις τέκνον υἱός καινός ἄνωθεν κύριος Χριστός'.split(' ');
+export function heros(jour, { nbVersions = 16, url }) {
+  return `<section class="section heros">
+    <div class="heros-fond"><div class="lueur"></div><div class="mur" aria-hidden="true">${Array.from({ length: 16 }, (_, i) => MUR.slice(i % 7).concat(MUR.slice(0, i % 7)).join(' ')).join('<br>')}</div></div>
+    <div class="heros-in">
+      <div>
+        <span class="surtitre">Lire. Comprendre. Vivre.</span>
+        <h1 class="h1"><span class="ligne">Chaque mot</span><span class="ligne or">compte.</span></h1>
+        <p class="chapo">Lisez la Bible dans ${nbVersions} versions françaises, ouvrez chaque mot en hébreu ou en grec, et découvrez en une minute ce qu’il veut vraiment dire.</p>
+        <div class="heros-actions">
+          <a class="btn btn-braise" id="h-lire" href="${url('bible')}">Ouvrir la Bible</a>
+          <a class="btn" href="${url('projet')}">Découvrir le projet</a>
+        </div>
+        <form class="recherche-heros" id="f-heros" role="search" action="/recherche/lsg/">
+          ${LOUPE}<input name="q" placeholder="Jean 3.16, ou les mots d’un verset" aria-label="Chercher un passage, un verset ou un mot" autocomplete="off" enterkeyhint="search">
+          <button class="btn btn-clair btn-petit" type="submit">Chercher</button>
+        </form>
+        <p class="exemples">Essayez : <button type="button" data-q="Jean 1">Jean 1</button> <button type="button" data-q="Psaume 23">Psaume 23</button> <button type="button" data-q="1 Corinthiens 13">1 Corinthiens 13</button> <button type="button" data-q="grâce">grâce</button></p>
+      </div>
+      ${jour ? `<div class="carte-jour" id="carte-jour">
+        <span class="pastille etiquette"><i></i>Le mot du jour</span>
+        <img src="${affiche(jour)}" alt="${esc(jour.mot)} · ${esc(jour.sensMin ?? jour.sens)}" width="432" height="768" fetchpriority="high">
+        <a class="jouer" href="${url('capsule/' + jour.id)}" aria-label="Voir la capsule ${esc(jour.mot)}"><span>${JOUER}</span></a>
+        <div class="legende"><p><b>${esc(jour.sens)}</b> · ${esc(jour.libelle)}</p></div>
+      </div>` : ''}
+    </div>
+  </section>`;
+}
+// Le reste de l'accueil, dans l'ordre : chiffres, dernières capsules, la Bible mot à mot, la vision
+export function suiteAccueil({ capsules, avenir, nbVersions, nbVersets, url, vision }) {
+  return `<div class="chiffres">
+    <div><b>${nbVersions}</b><span>versions françaises</span></div>
+    <div><b>${(14197).toLocaleString('fr-FR')}</b><span>mots hébreux et grecs</span></div>
+    <div><b>${nbVersets.toLocaleString('fr-FR')}</b><span>versets à lire et comparer</span></div>
+    <div><b>${capsules.length}</b><span>capsules à voir, ${avenir} à venir</span></div>
+  </div>
+  <section class="section teinte">
+    <div class="contenu">
+      <div class="tete-rail"><div><span class="surtitre">Les capsules</span><h2 class="h2">Un mot. Une minute.</h2></div><a class="lien-fleche" href="${url('mots')}">Toutes les capsules</a></div>
+      <div class="rail">${[...capsules].sort((a, b) => (a.sortie < b.sortie ? 1 : -1)).slice(0, 16).map((m) => vignette(m, url)).join('')}</div>
+    </div>
+  </section>
+  <section class="section">
+    <div class="contenu grille-2">
+      <div class="apparait">
+        <span class="surtitre">La Bible, mot à mot</span>
+        <h2 class="h2">Derrière le français, <span class="or">le texte original.</span></h2>
+        <p class="chapo">Touchez un mot : son original hébreu ou grec s’ouvre, avec sa définition, ses traductions et tous les versets où il apparaît. Si nous lui avons consacré une capsule, elle est là.</p>
+        <ul class="points">
+          <li><span class="ico grec">α</span><div><h3>Toutes les versions libres</h3><p>Louis Segond 1910, Darby, Martin, Ostervald, Crampon et bien d’autres, à comparer côte à côte.</p></div></li>
+          <li><span class="ico grec">β</span><div><h3>Le Strong, en un toucher</h3><p>Les numéros Strong hébreux et grecs, reliés à chaque mot de la Darby.</p></div></li>
+          <li><span class="ico grec">γ</span><div><h3>Pensé pour préparer un message</h3><p>Sélectionnez des versets, copiez-les avec leur référence, comparez-les dans toutes les versions.</p></div></li>
+        </ul>
+      </div>
+      <div class="demo apparait" id="demo"><div class="ref">Jean 3.16 · Darby avec Strong</div><p class="verset-demo texte">Car Dieu a tant aimé le monde, qu’il a donné son Fils unique, afin que quiconque croit en lui ne périsse pas, mais qu’il ait la vie éternelle.</p></div>
+    </div>
+  </section>
+  ${vision}
+  <section class="section appel-don">
+    <div class="contenu apparait">
+      <span class="surtitre">Soutenir</span>
+      <h2 class="h2">Mettez la Parole <span class="or">à la portée de tous.</span></h2>
+      <p class="chapo">Ce site est gratuit, sans publicité. Priez pour lui, partagez une capsule, abonnez-vous : c’est ainsi qu’il avance.</p>
+      <a class="btn btn-braise" href="${url('soutenir')}">Je soutiens le projet</a>
+    </div>
+  </section>`;
+}

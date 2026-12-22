@@ -1,6 +1,6 @@
 import { morphFr } from './morph.js?v=3';
 import { creerAdresses, TITRES, titreComplet, SITE } from './adresses.js?v=1';
-import { pageCapsule, pageLivres, capsulesDuChapitre, videoWeb } from './gabarits.js?v=1';
+import { pageCapsule, pageLivres, capsulesDuChapitre, videoWeb, heros, suiteAccueil } from './gabarits.js?v=2';
 // Un mot de la Bible · site
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -322,84 +322,23 @@ function vignette(m) {
 }
 const motDuJour = () => MOTS.filter(publie).sort((a, b) => (a.sortie === b.sortie ? (a.id < b.id ? 1 : -1) : a.sortie < b.sortie ? 1 : -1))[0];
 function accueil() {
-  const jour = motDuJour();
-  const sortis = MOTS.filter(publie).sort((a, b) => (a.sortie < b.sortie ? 1 : -1));
+  const jour = motDuJour(); const url = (r) => versURL(r);
   const nbVersets = VERSIONS.filter((v) => v.id !== 'org').reduce((a, v) => a + v.versets, 0);
-  const mur = 'λόγος ἀγάπη χάρις πίστις ἐλπίς ζωή φῶς εἰρήνη δόξα ἀλήθεια πνεῦμα σωτηρία καρδία ὁδός ἐκκλησία βασιλεία ἄφεσις τέκνον υἱός καινός ἄνωθεν κύριος Χριστός'.split(' ');
-  app.innerHTML = `
-  <section class="section heros">
-    <div class="heros-fond"><div class="lueur"></div><div class="mur" aria-hidden="true">${Array.from({ length: 16 }, (_, i) => mur.slice(i % 7).concat(mur.slice(0, i % 7)).join(' ')).join('<br>')}</div></div>
-    <div class="heros-in">
-      <div>
-        <span class="surtitre">La Bible en français, mot à mot</span>
-        <h1 class="h1"><span class="ligne">Chaque mot</span><span class="ligne or">compte.</span></h1>
-        <p class="chapo">Lisez la Bible dans ${NB_FR()} versions françaises, ouvrez chaque mot en hébreu ou en grec, et découvrez en une minute ce qu’il veut vraiment dire.</p>
-        <div class="heros-actions">
-          <a class="btn btn-braise" href="#/projet">Découvrir le projet</a>
-          <a class="btn" href="#/bible">Ouvrir la Bible</a>
-        </div>
-        <form class="recherche-heros" id="f-heros" role="search">
-          ${ICO.loupe}<input name="q" placeholder="Jean 3.16, Romains 8, amour, grâce…" aria-label="Chercher un passage ou un mot" autocomplete="off">
-          <button class="btn btn-clair btn-petit" type="submit">Chercher</button>
-        </form>
-        <p class="exemples">Essayez : <button data-q="Jean 1">Jean 1</button> <button data-q="Psaume 23">Psaume 23</button> <button data-q="1 Corinthiens 13">1 Corinthiens 13</button> <button data-q="grâce">grâce</button></p>
-      </div>
-      ${jour ? `<div class="carte-jour" id="carte-jour">
-        <span class="pastille etiquette"><i></i>Le mot du jour</span>
-        <img src="media/affiches/${jour.id.toLowerCase()}.jpg" alt="${esc(jour.mot)} · ${esc(jour.sens)}">
-        <button class="jouer" aria-label="Lire la capsule ${esc(jour.mot)}"><span>${ICO.jouer}</span></button>
-        <div class="legende"><p><b>${esc(jour.sens)}</b> · ${esc(jour.libelle)}</p></div>
-      </div>` : ''}
-    </div>
-  </section>
-  <div class="chiffres">
-    <div><b>${NB_FR()}</b><span>versions françaises</span></div>
-    <div><b>${(14197).toLocaleString('fr-FR')}</b><span>mots hébreux et grecs</span></div>
-    <div><b>${nbVersets.toLocaleString('fr-FR')}</b><span>versets à lire et comparer</span></div>
-    <div><b>${sortis.length}</b><span>capsules à voir, ${AVENIR.nb} à venir</span></div>
-  </div>
-  <section class="section">
-    <div class="contenu grille-2">
-      <div class="apparait">
-        <span class="surtitre">La Bible, mot à mot</span>
-        <h2 class="h2">Derrière le français, <span class="or">le texte original.</span></h2>
-        <p class="chapo">Touchez un mot : son original hébreu ou grec s’ouvre, avec sa définition, ses traductions et tous les versets où il apparaît. Si nous lui avons consacré une capsule, elle est là.</p>
-        <ul class="points">
-          <li><span class="ico">${ic('versions')}</span><div><h3>Toutes les versions libres</h3><p>Louis Segond 1910, Darby, Martin, Ostervald, Crampon et bien d’autres, à comparer côte à côte.</p></div></li>
-          <li><span class="ico grec">α</span><div><h3>Le Strong, en un toucher</h3><p>Les numéros Strong hébreux et grecs, reliés à chaque mot de la Darby.</p></div></li>
-          <li><span class="ico">${ic('copier')}</span><div><h3>Pensé pour préparer un message</h3><p>Sélectionnez des versets, copiez-les avec leur référence, comparez-les dans toutes les versions.</p></div></li>
-        </ul>
-      </div>
-      <div class="demo apparait" id="demo"><div class="chargement" style="padding:40px 0"></div></div>
-    </div>
-  </section>
-  <section class="section teinte">
-    <div class="contenu">
-      <div style="display:flex;align-items:end;justify-content:space-between;gap:20px;flex-wrap:wrap">
-        <div><span class="surtitre">Les capsules</span><h2 class="h2">Un mot. Une minute.</h2></div>
-        <a class="lien-fleche" href="#/mots">Toutes les capsules</a>
-      </div>
-      <div class="rail" style="margin-top:28px">${sortis.slice(0, 16).map(vignette).join('')}</div>
-    </div>
-  </section>
-  ${blocVision()}
-  <section class="section appel-don">
-    <div class="contenu apparait">
-      <span class="surtitre">Soutenir</span>
-      <h2 class="h2">Mettez la Parole <span class="or">à la portée de tous.</span></h2>
-      <p class="chapo">Ce site est gratuit, sans publicité. Priez pour lui, partagez une capsule, abonnez-vous : c’est ainsi qu’il avance.</p>
-      <a class="btn btn-braise" href="#/soutenir">Je soutiens le projet</a>
-    </div>
-  </section>`;
+  const suite = suiteAccueil({ capsules: MOTS, avenir: AVENIR.nb, nbVersions: NB_FR(), nbVersets, url, vision: blocVision() });
+  const garde = app.dataset.fabrique && $('.heros', app);
+  if (garde) { while (garde.nextSibling) garde.nextSibling.remove(); garde.insertAdjacentHTML('afterend', suite); } // rien n'est redessiné en haut de page
+  else app.innerHTML = heros(jour, { nbVersions: NB_FR(), url }) + suite;
+  // reprendre la lecture là où on l'a laissée
+  if (localStorage.getItem('umb-lecteur')) { const l = livreDe(pref.livre); const b = $('#h-lire'); if (l && b) { b.textContent = `Reprendre ${l.nom} ${pref.chap}`; b.href = versURL(`bible/${pref.v}/${pref.livre}/${pref.chap}`); } }
   $('#f-heros').addEventListener('submit', (e) => { e.preventDefault(); chercherGlobal(e.target.q.value); });
   $$('.exemples button').forEach((b) => b.addEventListener('click', () => chercherGlobal(b.dataset.q)));
-  $('#carte-jour .jouer')?.addEventListener('click', () => ouvrirCapsule(jour));
-  demoAccueil();
+  // la démonstration charge la Darby (60 Ko) seulement quand on arrive dessus
+  const demo = $('#demo'); if (demo) new IntersectionObserver((e, o) => { if (e[0].isIntersecting) { o.disconnect(); demoAccueil(); } }, { rootMargin: '200px' }).observe(demo);
   animer();
 }
 async function demoAccueil() {
   const d = $('#demo'); if (!d) return;
-  const jn = await livreJSON('jnd', 'JHN');
+  const jn = await livreJSON('jnd', 'JHN').catch(() => null); if (!jn) return;
   d.innerHTML = `<div class="ref">Jean 3.16 · Darby avec Strong</div>
     <p class="verset-demo texte">${htmlTexte(jn[2][15], { strong: true })}</p>
     <div class="astuce"><span class="tag">Essayez</span> Touchez <b>aimé</b>, <b>monde</b> ou <b>vie</b>.</div>`;
@@ -448,8 +387,9 @@ async function lecteur(rest) {
   LEC = { v, code, c, sel: new Set(cible ? Array.from({ length: cible.b - cible.a + 1 }, (_, i) => cible.a + i) : []) };
   entete('chapitre', [livreDe(code).nom, c, ver.nom], { index: v === 'lsg' });
   if (!memeChap) {
-    const deja = app.dataset.fabrique && $('#texte-zone')?.innerHTML; // le chapitre fabriqué à l'avance reste lisible pendant le chargement
-    app.innerHTML = `<div class="lecteur">${barreLecteur()}<div id="texte-zone">${deja || '<div class="chargement">Chargement…</div>'}</div></div>`;
+    const deja = app.dataset.fabrique && $('#texte-zone'); // le chapitre fabriqué à l'avance reste à l'écran, tel quel
+    app.innerHTML = `<div class="lecteur">${barreLecteur()}<div id="texte-zone">${deja ? '' : '<div class="chargement">Chargement…</div>'}</div></div>`;
+    if (deja) $('#texte-zone').replaceWith(deja);
     brancherBarre();
   }
   await rendreChapitre();
@@ -542,6 +482,7 @@ async function rendreChapitre() {
     corps = `<div class="colonnes" id="c1" style="--nc:${autres.length + 1}">${rangs}</div>`;
   }
   const prec = chapVoisin(-1), suiv = chapVoisin(1);
+  const avant = app.dataset.fabrique && $('#c1', zone); // texte déjà affiché, fabriqué à l'avance
   zone.innerHTML = `<article class="page-texte${v2 ? ' double' : ''}${autres.length > 1 ? ' triple' : ''}">
     <header class="tete-chapitre"><h1 class="titre-chapitre"><span class="livre-nom">${esc(l.nom)}</span> <span class="num">${c}</span></h1><div class="version">${esc(ver.nom)}${autres.length ? ` · comparée à ${autres.map((x) => esc(PAR_V[x].nom)).join(' et ')}` : ''}</div></header>
     ${ch.length ? corps : '<p class="vide-livre">Ce chapitre n’existe pas dans cette version.</p>'}
@@ -551,6 +492,8 @@ async function rendreChapitre() {
     <p class="credit">${esc(ver.nom)} · ${esc(ver.licence)} · ${esc(ver.credit)}${mentionDirecte(v)}${autres.map((x) => `<br>${esc(PAR_V[x].nom)} · ${esc(PAR_V[x].licence)}${PAR_V[x].direct ? ' · ' + esc(PAR_V[x].credit) + mentionDirecte(x) : ''}`).join('')}</p>
   </article>
   ${prec ? `<a class="nav-chap prec" href="${prec.h}" aria-label="Chapitre précédent">${ICO.g}</a>` : ''}${suiv ? `<a class="nav-chap suiv" href="${suiv.h}" aria-label="Chapitre suivant">${ICO.d}</a>` : ''}`;
+  // même texte : on garde l'ancien, pour que la page ne se redessine pas sous les yeux du lecteur
+  if (avant) { const neuf = $('#c1', zone); if (neuf && neuf.outerHTML === avant.outerHTML) neuf.replaceWith(avant); }
   $$('[data-chg]', zone).forEach((b) => b.addEventListener('click', () => choisirVersion(b.dataset.chg)));
   $$('[data-ajouter]', zone).forEach((b) => b.addEventListener('click', () => choisirVersion('v3')));
   $$('[data-retirer]', zone).forEach((b) => b.addEventListener('click', () => { pref.v3 = null; sauver(); rendreChapitre(); majSelection(); }));
@@ -1036,21 +979,32 @@ async function pageLexique() {
 // ======================================================================
 function pageMots() {
   const series = [...new Map(MOTS.map((m) => [m.serie, m.libelle])).entries()];
+  // livre du verset de chaque capsule, rangé dans l'ordre de la Bible
+  const livreCap = (m) => { const x = (m.verset?.ref || '').replace(/\s+\d+([.:,].*)?$/, '').trim(); return x ? x.toLowerCase().replace(/(^|[\s-])(\p{L})/gu, (_, s, l) => s + l.toUpperCase()) : ''; };
+  const rangLivre = (nom) => { const i = LIVRES.findIndex((l) => norm(l.nom) === norm(nom)); return i < 0 ? 999 : i; };
+  const livresCaps = [...new Set(MOTS.map(livreCap).filter(Boolean))].sort((a, b) => rangLivre(a) - rangLivre(b));
   app.innerHTML = `<div class="page"><span class="surtitre">Les capsules</span><h1 class="h2">Un mot. <span class="or">Une minute.</span></h1>
     <p class="chapo">Chaque capsule explique un mot hébreu ou grec : son sens, un verset, et ce qu’il change pour toi. <b>${MOTS.length} capsules à voir</b>, une nouvelle chaque jour, ${AVENIR.nb} à venir.</p>
-    <div class="outils-liste"><input id="m-q" placeholder="Chercher : grâce, χάρις, Jean 3…" aria-label="Chercher une capsule" autocomplete="off"></div>
+    <div class="outils-liste"><input id="m-q" placeholder="Chercher : grâce, χάρις, Jean 3…" aria-label="Chercher une capsule" autocomplete="off">
+      <select id="m-l" class="choix-liste" aria-label="Livre de la Bible"><option value="">Livres</option>${livresCaps.map((l) => `<option value="${esc(l)}">${esc(l)}</option>`).join('')}</select>
+      <select id="m-t" class="choix-liste" aria-label="Trier"><option value="recent">Récentes</option><option value="ancien">Anciennes</option><option value="fr">Sens A→Z</option><option value="grec">Grec A→Ω</option></select></div>
+    <p class="compte-liste" id="m-n" aria-live="polite"></p>
     <div class="puces-filtre" id="m-f" style="margin-bottom:26px"><button data-f="" aria-pressed="true">Toutes</button>${series.map(([s, l]) => `<button data-f="${s}" aria-pressed="false">${esc(l.replace(/ · .*/, ''))}</button>`).join('')}</div>
     <div class="grille-vignettes" id="m-g"></div></div>`;
   let f = '';
-  const g = $('#m-g'), q = $('#m-q');
+  const g = $('#m-g'), q = $('#m-q'), sl = $('#m-l'), st = $('#m-t');
   const dessiner = () => {
     const k = norm(q.value.trim());
     let r = MOTS.filter((m) => !f || m.serie === f);
     if (k) r = r.filter((m) => [m.mot, m.translit, m.sens, m.verset?.ref, m.verset?.texte, m.orateur].some((x) => norm(x).includes(k)));
-    r = [...r].sort((a, b) => (a.sortie < b.sortie ? 1 : -1));
-    g.innerHTML = r.map(vignette).join('') || '<p style="color:var(--clair-2)">Aucune capsule.</p>';
+    if (sl.value) r = r.filter((m) => livreCap(m) === sl.value);
+    const fr = new Intl.Collator('fr'), gr = new Intl.Collator('el');
+    const tri = { recent: (a, b) => (a.sortie < b.sortie ? 1 : -1), ancien: (a, b) => (a.sortie < b.sortie ? -1 : 1), fr: (a, b) => fr.compare(a.sens, b.sens), grec: (a, b) => gr.compare(a.mot, b.mot) }[st.value];
+    r = [...r].sort(tri);
+    $('#m-n').textContent = r.length === MOTS.length ? '' : `${r.length} capsule${r.length > 1 ? 's' : ''} sur ${MOTS.length}`;
+    g.innerHTML = r.map(vignette).join('') || '<p style="color:var(--texte-2)">Aucune capsule ne correspond. Essayez un autre mot ou retirez un filtre.</p>';
   };
-  q.oninput = dessiner;
+  q.oninput = dessiner; sl.onchange = dessiner; st.onchange = dessiner;
   $$('#m-f button').forEach((b) => (b.onclick = () => { f = b.dataset.f; $$('#m-f button').forEach((x) => x.setAttribute('aria-pressed', x === b)); dessiner(); }));
   dessiner();
 }

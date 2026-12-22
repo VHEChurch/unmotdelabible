@@ -11,7 +11,7 @@ const R = path.resolve(process.argv[2] ?? '.');
 const iD = process.argv.indexOf('--date');
 const AUJ = iD > 0 ? process.argv[iD + 1] : new Date().toISOString().slice(0, 10);
 const { creerAdresses, TITRES, titreComplet, SITE, slug, couper } = await import(pathToFileURL(path.join(R, 'js/adresses.js')).href);
-const { pageCapsule, pageLivres, capsulesDuChapitre, vignette, videoWeb } = await import(pathToFileURL(path.join(R, 'js/gabarits.js')).href);
+const { pageCapsule, pageLivres, capsulesDuChapitre, vignette, videoWeb, heros, suiteAccueil } = await import(pathToFileURL(path.join(R, 'js/gabarits.js')).href);
 const lire = (f) => JSON.parse(fs.readFileSync(path.join(R, f), 'utf8'));
 let ecrits = 0, pages = 0;
 const ecrire = (f, c) => {
@@ -179,10 +179,7 @@ for (const p of ['projet', 'soutenir', 'versions', 'contact', 'confidentialite',
   const org = { '@type': 'Organization', name: 'Un mot de la Bible', url: SITE + '/', logo: SITE + '/img/icone-512.png', sameAs: ['https://www.youtube.com/@pasteurhamed', 'https://www.instagram.com/un_mot_de_la_bible/', 'https://www.tiktok.com/@hamedorouzime', 'https://www.facebook.com/1499728966553646'] };
   page('/', {
     titre, desc, date: j?.sortie, ld: [{ '@type': 'WebSite', name: 'Un mot de la Bible', url: SITE + '/', inLanguage: 'fr', description: desc, publisher: org }],
-    html: `<section class="section heros"><div class="heros-fond"><div class="lueur"></div></div><div class="heros-in"><div><span class="surtitre">La Bible en français, mot à mot</span><h1 class="h1"><span class="ligne">Chaque mot</span><span class="ligne or">compte.</span></h1><p class="chapo">Lisez la Bible dans 16 versions françaises, ouvrez chaque mot en hébreu ou en grec, et découvrez en une minute ce qu’il veut vraiment dire.</p><div class="heros-actions"><a class="btn btn-braise" href="/projet/">Découvrir le projet</a><a class="btn" href="/bible/">Ouvrir la Bible</a></div></div>
-${j ? `<a class="carte-jour" href="${url('capsule/' + j.id)}"><span class="pastille etiquette"><i></i>Le mot du jour</span><img src="media/affiches/${j.id.toLowerCase()}.jpg" alt="${esc(j.mot)} · ${esc(j.sensMin)}"></a>` : ''}</div></section>
-<section class="section teinte"><div class="contenu"><h2 class="h2">Un mot. Une minute.</h2><div class="rail" style="margin-top:28px">${[...CAPS].reverse().slice(0, 16).map((m) => vignette(m, url)).join('')}</div></div></section>
-<section class="section"><div class="contenu"><h2 class="h2">La Bible, livre par livre</h2><p>${CODES.map((c) => `<a href="${url(`bible/lsg/${c}/1`)}">${esc(nomL[c])}</a>`).join(' · ')}</p></div></section>`,
+    html: heros(j, { url }) + suiteAccueil({ capsules: CAPS, avenir: nbFutures, nbVersions: 16, nbVersets: lire('data/bibles/versions.json').filter((v) => v.id !== 'org').reduce((x, v) => x + v.versets, 0), url, vision: '' }),
   });
 }
 
