@@ -11,7 +11,7 @@ const R = path.resolve(process.argv[2] ?? '.');
 const iD = process.argv.indexOf('--date');
 const AUJ = iD > 0 ? process.argv[iD + 1] : new Date().toISOString().slice(0, 10);
 const { creerAdresses, TITRES, titreComplet, SITE, slug, couper } = await import(pathToFileURL(path.join(R, 'js/adresses.js')).href);
-const { pageCapsule, pageLivres, capsulesDuChapitre, vignette, videoWeb, heros, suiteAccueil } = await import(pathToFileURL(path.join(R, 'js/gabarits.js')).href);
+const { pageCapsule, pageLivres, capsulesDuChapitre, vignette, videoWeb, heros, suiteAccueil, pageListeParcours, pageParcours, pageJourParcours } = await import(pathToFileURL(path.join(R, 'js/gabarits.js')).href);
 const lire = (f) => JSON.parse(fs.readFileSync(path.join(R, f), 'utf8'));
 let ecrits = 0, pages = 0;
 const ecrire = (f, c) => {
@@ -171,6 +171,24 @@ for (const t of THEMES) {
 for (const p of ['projet', 'soutenir', 'versions', 'contact', 'confidentialite', 'plan', 'meditation']) {
   const f = path.join(R, '.outils/fixes', p + '.html'); const [titre, desc] = TITRES[p]();
   page(`/${p}/`, { titre, desc, html: fs.existsSync(f) ? fs.readFileSync(f, 'utf8') : `<div class="page"><h1 class="h2">${esc(titre)}</h1><p class="chapo">${esc(desc)}</p></div>` });
+}
+
+// Parcours guidés : la liste, et les pages des parcours validés (un brouillon n'est jamais fabriqué)
+{
+  // on repart de zéro : un parcours retiré ou repassé en brouillon ne doit laisser aucune page
+  fs.rmSync(path.join(R, 'parcours'), { recursive: true, force: true });
+  const liste = fs.existsSync(path.join(R, 'data/parcours.json')) ? lire('data/parcours.json').filter((p) => !p.brouillon) : [];
+  const [titre, desc] = TITRES.parcours();
+  page('/parcours/', { titre, desc, html: pageListeParcours(liste, url) });
+  for (const p of liste.filter((x) => x.jours)) {
+    const c = `/parcours/${p.id}/`; const [t1, d1] = TITRES.parcours(p);
+    page(c, { titre: t1, desc: d1, ld: [fil(['Parcours guidés', '/parcours/'], [p.titre, c])], html: pageParcours(p, url) });
+    for (const j of p.jours) {
+      const cj = `${c}${j.n}/`; const [t2, d2] = TITRES.parcours(p, j);
+      const capsule = CAPS.find((m) => m.id === j.mot.capsule);
+      page(cj, { titre: t2, desc: d2, ld: [fil(['Parcours guidés', '/parcours/'], [p.titre, c], ['Jour ' + j.n, cj])], html: pageJourParcours(p, j, url, { capsule }) });
+    }
+  }
 }
 
 // Accueil

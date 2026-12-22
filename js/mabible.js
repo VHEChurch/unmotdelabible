@@ -43,6 +43,7 @@ export async function pageMaBible(x, rest) {
     <div class="mb-cartes">
       <a class="mb-carte" href="#/plan">${ic('plan', 26)}<span><b>${plan ? esc(plan.titre) : 'Plan de lecture'}</b><small>${plan ? 'Continuer mon plan' : 'Créer mon plan, à mon rythme'}</small></span></a>
       <a class="mb-carte" href="#/meditation/carnet">${ic('meditation', 26)}<span><b>Carnet de méditation</b><small>${carnet.length ? `${carnet.length} méditation${carnet.length > 1 ? 's' : ''}` : 'Vos méditations guidées'}</small></span></a>
+      <a class="mb-carte" href="#/parcours">${ic('nt', 26)}<span><b>Parcours guidés</b><small>${x.parcoursEnCours() || 'Découvrir Jésus en 7 jours'}</small></span></a>
       <button class="mb-carte" id="mb-sauver">${ic('copier', 26)}<span><b>Sauvegarder</b><small>${MB.export ? 'Dernière sauvegarde : ' + dateFr(MB.export) : 'Jamais sauvegardé'}</small></span></button>
     </div>
     <div class="puces-filtre mb-onglets">${[['surlignages', 'Surlignages'], ['notes', 'Notes'], ['favoris', 'Favoris'], ['historique', 'Historique']].map(([k, t]) => `<button data-o="${k}" aria-pressed="${k === onglet}">${t} <span class="nb">${nb[k]}</span></button>`).join('')}</div>

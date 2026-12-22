@@ -118,3 +118,50 @@ export function suiteAccueil({ capsules, avenir, nbVersions, nbVersets, url, vis
     </div>
   </section>`;
 }
+
+// ---------- Parcours guidés ----------
+export function pageListeParcours(liste, url) {
+  return `<div class="page page-parcours"><span class="surtitre">Parcours guidés</span>
+    <h1 class="h2">Avancer avec Dieu, <span class="or">un jour à la fois.</span></h1>
+    <p class="chapo">Chaque jour : un passage à lire, un mot hébreu ou grec qui l’éclaire, une question pour toi et une prière. Ta progression reste sur ton appareil.</p>
+    <div class="pc-grille">${liste.map((p) => `<${p.bientot ? 'div' : 'a'} class="pc-carte${p.bientot ? ' bientot' : ''}"${p.bientot ? '' : ` href="${url('parcours/' + p.id)}"`} data-parcours="${esc(p.id)}">
+      <span class="pc-jours"><b>${p.duree}</b>jours</span>
+      <span class="pc-txt"><b>${esc(p.titre)}</b><small>${esc(p.sous)}</small><span>${esc(p.intro)}</span></span>
+      <span class="pc-etat">${p.bientot ? 'Bientôt' : `${p.minutes} min par jour`}</span></${p.bientot ? 'div' : 'a'}>`).join('')}</div>
+  </div>`;
+}
+export function pageParcours(p, url) {
+  return `<div class="page page-parcours"><nav class="fil" aria-label="Fil d’Ariane"><a href="${url('parcours')}">Parcours guidés</a> <span aria-hidden="true">›</span> <span>${esc(p.titre)}</span></nav>
+    <span class="surtitre">${p.duree} jours · ${p.minutes} min par jour</span>
+    <h1 class="h2">${esc(p.titre)}. <span class="or">${esc(p.sous)}.</span></h1>
+    <p class="chapo">${esc(p.intro)}</p>
+    <div class="pc-actions" id="pc-actions"><a class="btn btn-braise" href="${url(`parcours/${p.id}/1`)}">Commencer le jour 1</a></div>
+    <ol class="pc-jours-liste">${p.jours.map((j) => `<li data-jour="${j.n}"><a href="${url(`parcours/${p.id}/${j.n}`)}"><span class="pc-n">${j.n}</span><span><b>${esc(j.titre)}</b><small>${esc(j.lecture.ref)} · <span class="grec" lang="el">${esc(j.mot.l)}</span></small></span><i class="pc-coche" aria-hidden="true"></i></a></li>`).join('')}</ol>
+  </div>`;
+}
+// capsule : la fiche publiée de la capsule du jour, s'il y en a une (sinon le mot renvoie au lexique)
+export function pageJourParcours(p, j, url, { capsule } = {}) {
+  const [code, c] = [j.lecture.code, j.lecture.c];
+  return `<div class="page page-jour"><nav class="fil" aria-label="Fil d’Ariane"><a href="${url('parcours')}">Parcours guidés</a> <span aria-hidden="true">›</span> <a href="${url('parcours/' + p.id)}">${esc(p.titre)}</a> <span aria-hidden="true">›</span> <span>Jour ${j.n}</span></nav>
+    <div class="pj-progres" aria-hidden="true">${p.jours.map((x) => `<i data-jour="${x.n}" class="${x.n === j.n ? 'ici' : ''}"></i>`).join('')}</div>
+    <span class="surtitre">${esc(p.titre)} · Jour ${j.n} sur ${p.duree}</span>
+    <h1 class="h2">${esc(j.titre)}</h1>
+    <section class="pj-bloc pj-lire"><h2><span>1</span>Lire</h2>
+      <p class="pj-ref"><b>${esc(j.lecture.ref)}</b> · Louis Segond 1910 · <a href="${url(`bible/lsg/${code}/${c}/${j.lecture.de}-${j.lecture.a}`)}">Ouvrir dans la Bible</a></p>
+      <details class="pj-passage"><summary>Afficher le passage</summary><div class="texte par">${j.passage.map(([k, t]) => `<span class="v"><sup class="vn">${k}</sup>${esc(t)} </span>`).join('')}</div></details>
+      <figure class="pj-cle"><blockquote>« ${esc(j.cle.t)} »</blockquote><figcaption>${esc(j.cle.ref)}</figcaption></figure>
+    </section>
+    <section class="pj-bloc"><h2><span>2</span>Comprendre</h2>${j.texte.map((t) => `<p>${esc(t)}</p>`).join('')}</section>
+    <section class="pj-bloc pj-mot"><h2><span>3</span>Le mot</h2>
+      ${capsule ? `<div class="pj-cap">${vignette(capsule, url)}<div><p class="pj-grec"><span class="grec" lang="el">${esc(j.mot.l)}</span> <i>${esc(j.mot.x)}</i></p><p>${esc(j.mot.g)}</p><a class="lien-fleche" href="${url('capsule/' + capsule.id)}">Voir la capsule en une minute</a> <a class="lien-fleche" href="${url('strong/' + j.mot.strong)}">Le mot dans le lexique</a></div></div>`
+      : `<a class="pj-lex" href="${url('strong/' + j.mot.strong)}"><span class="grec" lang="el">${esc(j.mot.l)}</span><span><i>${esc(j.mot.x)}</i><b>${esc(j.mot.g)}</b><small>Ouvrir la fiche du lexique</small></span></a>`}
+    </section>
+    <section class="pj-bloc"><h2><span>4</span>Réfléchir</h2><ul class="pj-questions">${j.questions.map((q) => `<li>${esc(q)}</li>`).join('')}</ul></section>
+    <section class="pj-bloc pj-priere"><h2><span>5</span>Prier</h2><p>${esc(j.priere)}</p></section>
+    <div class="pj-fin" id="pj-fin">
+      <button class="btn btn-braise" data-fini="${j.n}" hidden>J’ai fini le jour ${j.n}</button>
+      <button class="btn" data-mediter="meditation/lsg/${code}/${j.cle.c}/${j.cle.v}" hidden>Méditer ce verset</button>
+    </div>
+    <nav class="pied-chap pj-pied">${j.n > 1 ? `<a href="${url(`parcours/${p.id}/${j.n - 1}`)}">← Jour ${j.n - 1}</a>` : `<a href="${url('parcours/' + p.id)}">← Le parcours</a>`}${j.n < p.duree ? `<a href="${url(`parcours/${p.id}/${j.n + 1}`)}">Jour ${j.n + 1} →</a>` : '<span></span>'}</nav>
+  </div>`;
+}

@@ -1,6 +1,6 @@
 import { morphFr } from './morph.js?v=3';
-import { creerAdresses, TITRES, titreComplet, SITE, slug } from './adresses.js?v=2';
-import { pageCapsule, pageLivres, capsulesDuChapitre, videoWeb, heros, suiteAccueil } from './gabarits.js?v=2';
+import { creerAdresses, TITRES, titreComplet, SITE, slug } from './adresses.js?v=3';
+import { pageCapsule, pageLivres, capsulesDuChapitre, videoWeb, heros, suiteAccueil, pageListeParcours, pageParcours, pageJourParcours } from './gabarits.js?v=3';
 // Un mot de la Bible · site
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -286,8 +286,8 @@ function route() {
   const onglet = ['recherche'].includes(page) ? 'bible' : ['projet', 'versions', 'soutenir', 'lexique', 'strong', 'meditation', 'confidentialite', 'contact'].includes(page) ? 'plus' : page === 'capsule' ? 'mots' : page === 'livres' ? 'bible' : page === 'plan' ? 'ma-bible' : page;
   $$('#onglets [data-onglet]').forEach((a) => { const on = a.dataset.onglet === onglet; a.classList.toggle('actif', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   document.body.classList.remove('barres-cachees');
-  const vues = { livres: pageTousLivres, capsule: pageUneCapsule, introuvable: pageIntrouvable, plan: pagePlan, 'ma-bible': (r) => moduleMB().then((m) => m.pageMaBible(ctxMB(), r)), meditation: pageMeditation, '': () => { accueil(); carteInstaller(); cartePlanAccueil(); }, bible: lecteur, recherche: recherche, strong: pageStrong, lexique: pageLexique, mots: pageMots, projet: pageProjet, soutenir: pageSoutenir, versions: pageVersions, confidentialite: pageConfidentialite, contact: pageContact };
-  const T = { 'ma-bible': 'ma-bible', '': 'accueil', bible: null, livres: null, capsule: null, strong: null, recherche: 'bible', introuvable: 'autre' };
+  const vues = { livres: pageTousLivres, capsule: pageUneCapsule, introuvable: pageIntrouvable, plan: pagePlan, parcours: pageParcoursApp, 'ma-bible': (r) => chargerParcours().then(moduleMB).then((m) => m.pageMaBible(ctxMB(), r)), meditation: pageMeditation, '': () => { accueil(); carteInstaller(); cartePlanAccueil(); }, bible: lecteur, recherche: recherche, strong: pageStrong, lexique: pageLexique, mots: pageMots, projet: pageProjet, soutenir: pageSoutenir, versions: pageVersions, confidentialite: pageConfidentialite, contact: pageContact };
+  const T = { parcours: null, 'ma-bible': 'ma-bible', '': 'accueil', bible: null, livres: null, capsule: null, strong: null, recherche: 'bible', introuvable: 'autre' };
   if (page === 'mots') entete('mots', [MOTS.length]);
   else if (page === 'meditation' && rest[0] === 'theme') { const t = MED_THEMES.find((x) => x.id === rest[1]); if (t) entete('theme', [t]); }
   else if (!(page in T)) entete(page, [], { index: !rest.length });
@@ -1214,6 +1214,7 @@ function menuPlus() {
     <div class="feuille-corps menu-plus">
       ${estInstallee() ? '' : `<button class="ligne-menu mise-avant" id="m-installer"><img src="img/icone-192.png" alt="" width="44" height="44"><span><b>Installer l’application</b><small>Sur l’écran d’accueil, en plein écran</small></span></button>`}
       <a class="ligne-menu" href="#/ma-bible"><span class="pastille-ico">${ic('etoile')}</span><span><b>Ma Bible</b><small>Surlignages, notes, favoris, sauvegarde</small></span></a>
+      <a class="ligne-menu" href="#/parcours"><span class="pastille-ico">${ic('plan')}</span><span><b>Parcours guidés</b><small>Découvrir Jésus en 7 jours et d’autres</small></span></a>
       <a class="ligne-menu" href="#/meditation"><span class="pastille-ico">${ic('meditation')}</span><span><b>Méditation guidée</b><small>Un verset, sept étapes, votre carnet</small></span></a>
       <a class="ligne-menu" href="#/lexique"><span class="pastille-ico">${ic('lexique')}</span><span><b>Lexique grec et hébreu</b><small>Les mots de Strong, en français</small></span></a>
       <a class="ligne-menu" href="#/projet"><span class="pastille-ico">${ic('projet')}</span><span><b>Le projet</b><small>La vision et ce qui arrive</small></span></a>
@@ -2050,8 +2051,8 @@ function sauverMB() {
 const idPassage = (code, c, vs) => { const s = [...vs].sort((a, b) => a - b); return `${code}.${c}.${s[0]}${s.length > 1 ? '-' + s[s.length - 1] : ''}`; };
 const favDe = (code, c, vs) => MB.fav[idPassage(code, c, vs)];
 let moduleMBp = null;
-const moduleMB = () => (moduleMBp ??= import('./mabible.js?v=1').catch((e) => { moduleMBp = null; toast('Vérifiez votre connexion'); throw e; }));
-const ctxMB = () => ({ $, $$, esc, ic, ICO, toast, copier, ouvrirFeuille, fermerFeuille, aller, norm, slug, livreDe, livreJSON, plat, refTxt, PAR_V, VERSIONS, LIVRES, MB, sauverMB, planActif, carnet, idbMed, app, pref, ouvrirNote });
+const moduleMB = () => (moduleMBp ??= import('./mabible.js?v=2').catch((e) => { moduleMBp = null; toast('Vérifiez votre connexion'); throw e; }));
+const ctxMB = () => ({ parcoursEnCours, $, $$, esc, ic, ICO, toast, copier, ouvrirFeuille, fermerFeuille, aller, norm, slug, livreDe, livreJSON, plat, refTxt, PAR_V, VERSIONS, LIVRES, MB, sauverMB, planActif, carnet, idbMed, app, pref, ouvrirNote });
 
 function marquerMB() {
   const z = $('#c1'); if (!z || !LEC) return;
@@ -2142,4 +2143,56 @@ function basculerMinuterie() {
     toast(`Arrêt dans ${n} minutes`);
   } else toast('Minuterie désactivée');
   majMinuterie();
+}
+
+// ======================================================================
+// PARCOURS GUIDÉS · progression sur l'appareil
+// ======================================================================
+const CLE_PARC = 'umb-parcours';
+const progParc = () => { try { return JSON.parse(localStorage.getItem(CLE_PARC) || '{}'); } catch { return {}; } };
+const sauverParc = (o) => { try { localStorage.setItem(CLE_PARC, JSON.stringify(o)); } catch { /* stockage plein */ } };
+let PARCOURS = null;
+const chargerParcours = async () => (PARCOURS ??= await charger('data/parcours.json').catch(() => []));
+function parcoursEnCours() {
+  const pr = progParc(); const id = Object.keys(pr).sort((a, b) => ((pr[a].maj ?? '') < (pr[b].maj ?? '') ? 1 : -1))[0];
+  if (!id) return ''; const n = Object.keys(pr[id].faits ?? {}).length; const p = PARCOURS?.find((x) => x.id === id);
+  return p ? (n >= p.duree ? `${p.titre} · terminé` : `${p.titre} · jour ${n + 1} sur ${p.duree}`) : '';
+}
+async function pageParcoursApp([id, n]) {
+  const liste = await chargerParcours(); const url = (r) => versURL(r);
+  const p = id && liste.find((x) => x.id === id && x.jours);
+  if (id && !p) { entete('autre', [], { index: false }); return pageIntrouvable(); }
+  if (!p) { entete('parcours', [], { index: true }); if (!app.dataset.fabrique) app.innerHTML = pageListeParcours(liste, url); marquerListeParcours(liste); return; }
+  const j = n ? p.jours[+n - 1] : null;
+  if (n && !j) { entete('autre', [], { index: false }); return pageIntrouvable(); }
+  entete('parcours', [p, j], { index: !p.brouillon });
+  if (!j) { if (!app.dataset.fabrique) app.innerHTML = pageParcours(p, url); marquerParcours(p); return; }
+  const capsule = MOTS.find((m) => m.id === j.mot.capsule && publie(m));
+  if (!app.dataset.fabrique) app.innerHTML = pageJourParcours(p, j, url, { capsule });
+  marquerJour(p, j);
+}
+function marquerListeParcours(liste) {
+  const pr = progParc();
+  for (const p of liste) { const e = pr[p.id]; const c = $(`[data-parcours="${p.id}"] .pc-etat`); if (!e || !c || p.bientot) continue; const k = Object.keys(e.faits ?? {}).length; c.textContent = k >= p.duree ? 'Terminé ✓' : `Jour ${k + 1} sur ${p.duree}`; c.classList.add('en-cours'); }
+}
+function marquerParcours(p) {
+  const e = progParc()[p.id]; const faits = e?.faits ?? {};
+  $$('.pc-jours-liste [data-jour]').forEach((li) => li.classList.toggle('fait', !!faits[li.dataset.jour]));
+  const k = p.jours.find((j) => !faits[j.n]); const a = $('#pc-actions');
+  if (!a || !e) return;
+  a.innerHTML = k ? `<a class="btn btn-braise" href="#/parcours/${p.id}/${k.n}">Continuer : jour ${k.n}</a><button class="btn" id="pc-reprendre">Recommencer</button>` : `<span class="pc-bravo">Parcours terminé. Bravo !</span><button class="btn" id="pc-reprendre">Recommencer</button>`;
+  $('#pc-reprendre').onclick = () => { const pr = progParc(); delete pr[p.id]; sauverParc(pr); toast('Parcours remis à zéro'); pageParcoursApp([p.id]); };
+}
+function marquerJour(p, j) {
+  const e = progParc()[p.id]; const faits = e?.faits ?? {};
+  $$('.pj-progres [data-jour]').forEach((i) => i.classList.toggle('fait', !!faits[i.dataset.jour]));
+  const m = $('[data-mediter]'); if (m) { m.hidden = false; m.onclick = () => aller('#/' + m.dataset.mediter); }
+  const b = $('[data-fini]'); if (!b) return; b.hidden = false;
+  if (faits[j.n]) { b.textContent = j.n < p.duree ? `Jour ${j.n} fait ✓ · Aller au jour ${j.n + 1}` : 'Parcours terminé ✓'; b.classList.add('fait'); }
+  b.onclick = () => {
+    const pr = progParc(); const x = (pr[p.id] ??= { debut: new Date().toISOString(), faits: {} });
+    x.faits[j.n] ??= new Date().toISOString(); x.maj = new Date().toISOString(); sauverParc(pr); navigator.storage?.persist?.().catch(() => {});
+    if (j.n < p.duree) { toast(`Jour ${j.n} terminé`); aller(`#/parcours/${p.id}/${j.n + 1}`); }
+    else { toast('Parcours terminé. Que Dieu te garde !'); aller(`#/parcours/${p.id}`); }
+  };
 }
