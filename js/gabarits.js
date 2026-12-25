@@ -52,11 +52,19 @@ export function pageLivres(ver, livres, url) {
 const LOUPE = '<svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="m13 13 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 const JOUER = '<svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg>';
 const MUR = 'λόγος ἀγάπη χάρις πίστις ἐλπίς ζωή φῶς εἰρήνη δόξα ἀλήθεια πνεῦμα σωτηρία καρδία ὁδός ἐκκλησία βασιλεία ἄφεσις τέκνον υἱός καινός ἄνωθεν κύριος Χριστός'.split(' ');
+const tuile = (d) => `<svg class="ic" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const TUILE = {
+  lire: tuile('<path d="M12 7.5C10 6 7.2 5.5 4 5.8v12.5c3.2-.3 6 .2 8 1.7 2-1.5 4.8-2 8-1.7V5.8c-3.2-.3-6 .2-8 1.7zM12 7.5V20"/><path class="a" d="M15.3 5.9v4.6l1.5-1.1 1.5 1.1V5.6"/>'),
+  plan: tuile('<rect x="4" y="5.5" width="16" height="14.5" rx="2.4"/><path d="M4 10h16"/><path class="a" d="M8.5 3.5v4M15.5 3.5v4M9.2 14.8l1.9 1.9 3.8-3.9"/>'),
+  parcours: tuile('<path d="M5 19.5c5 0 3-7 7-7s2-7 7-7"/><circle class="a" cx="19" cy="5.5" r="1.8"/><circle class="a" cx="5" cy="19.5" r="1.3"/>'),
+  mediter: tuile('<path d="M9 11.5h6V20H9zM6.5 20h11"/><path class="a" d="M12 2.8c1.7 1.9 2.5 3.4 2.5 4.7a2.5 2.5 0 0 1-5 0c0-1.3.8-2.8 2.5-4.7z"/>'),
+};
 export function heros(jour, { nbVersions = 16, url }) {
   return `<section class="section heros">
     <div class="heros-fond"><div class="lueur"></div><div class="mur" aria-hidden="true">${Array.from({ length: 16 }, (_, i) => MUR.slice(i % 7).concat(MUR.slice(0, i % 7)).join(' ')).join('<br>')}</div></div>
     <div class="heros-in">
       <div>
+        <p class="salut" id="h-salut" hidden></p>
         <span class="surtitre">Lire. Comprendre. Vivre.</span>
         <h1 class="h1"><span class="ligne">Chaque mot</span><span class="ligne or">compte.</span></h1>
         <p class="chapo">Lisez la Bible dans ${nbVersions} versions françaises, ouvrez chaque mot en hébreu ou en grec, et découvrez en une minute ce qu’il veut vraiment dire.</p>
@@ -65,10 +73,15 @@ export function heros(jour, { nbVersions = 16, url }) {
           <a class="btn" href="${url('projet')}">Découvrir le projet</a>
         </div>
         <form class="recherche-heros" id="f-heros" role="search" action="/recherche/lsg/">
-          ${LOUPE}<input name="q" placeholder="Jean 3.16, ou les mots d’un verset" aria-label="Chercher un passage, un verset ou un mot" autocomplete="off" enterkeyhint="search">
+          ${LOUPE}<input name="q" placeholder="Un passage, un verset, un mot" aria-label="Chercher un passage, un verset ou un mot" autocomplete="off" enterkeyhint="search">
           <button class="btn btn-clair btn-petit" type="submit">Chercher</button>
         </form>
-        <p class="exemples">Essayez : <button type="button" data-q="Jean 1">Jean 1</button> <button type="button" data-q="Psaume 23">Psaume 23</button> <button type="button" data-q="1 Corinthiens 13">1 Corinthiens 13</button> <button type="button" data-q="grâce">grâce</button></p>
+        <nav class="tuiles" aria-label="Raccourcis">
+          <a class="tuile" id="t-lire" href="${url('bible')}">${TUILE.lire}<b>Lire</b><small>La Bible</small></a>
+          <a class="tuile" id="t-plan" href="${url('plan')}">${TUILE.plan}<b>Plan</b><small>À votre rythme</small></a>
+          <a class="tuile" id="t-parcours" href="${url('parcours')}">${TUILE.parcours}<b>Parcours</b><small>Jour après jour</small></a>
+          <a class="tuile" id="t-mediter" href="${url('meditation')}">${TUILE.mediter}<b>Méditer</b><small>Un verset, 5 min</small></a>
+        </nav>
       </div>
       ${jour ? `<div class="carte-jour" id="carte-jour">
         <span class="pastille etiquette"><i></i>Le mot du jour</span>

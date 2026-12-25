@@ -1,7 +1,7 @@
 import { marquerMB as noterChangementsMB, marquerListe, marquerObjet } from './synchro.js?v=1';
 import { morphFr } from './morph.js?v=3';
-import { creerAdresses, TITRES, titreComplet, SITE, slug } from './adresses.js?v=4';
-import { pageCapsule, pageLivres, capsulesDuChapitre, videoWeb, heros, suiteAccueil, pageListeParcours, pageParcours, pageJourParcours } from './gabarits.js?v=4';
+import { creerAdresses, TITRES, titreComplet, SITE, slug } from './adresses.js?v=5';
+import { pageCapsule, pageLivres, capsulesDuChapitre, videoWeb, heros, suiteAccueil, pageListeParcours, pageParcours, pageJourParcours } from './gabarits.js?v=5';
 // Un mot de la Bible · site
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -226,15 +226,14 @@ async function copier(txt, msg = 'Copié') {
   toast(msg);
 }
 function ouvrirFeuille(html, { large = false } = {}) {
+  fermerTiroir(true);
   const f = $('#feuille'); f.innerHTML = html; f.hidden = false; f.style.width = large ? 'min(1100px, calc(100vw - 24px))' : '';
   $('#voile').hidden = false; f.scrollTop = 0;
   return f;
 }
 function fermerFeuille() { $('#feuille').hidden = true; if ($('#panneau').hidden) $('#voile').hidden = true; }
 function fermerPanneau() { $('#panneau').hidden = true; $$('.w.actif').forEach((w) => w.classList.remove('actif')); $$('#panneau video').forEach((v) => v.pause()); if ($('#feuille').hidden) $('#voile').hidden = true; }
-$('#voile').addEventListener('click', () => { fermerFeuille(); fermerPanneau(); });
-$('#btn-menu').addEventListener('click', (e) => { const n = $('.tete-nav'); const o = !n.classList.contains('ouvert'); n.classList.toggle('ouvert', o); e.currentTarget.setAttribute('aria-expanded', o); });
-document.addEventListener('click', (e) => { if (e.target.closest('.tete-nav a')) { $('.tete-nav').classList.remove('ouvert'); $('#btn-menu').setAttribute('aria-expanded', 'false'); } });
+$('#voile').addEventListener('click', () => { fermerFeuille(); fermerPanneau(); fermerTiroir(); });
 let observateur;
 function animer() {
   observateur?.disconnect();
@@ -282,13 +281,13 @@ function route() {
   const [page, ...rest] = lu.route;
   const debut = premiere; premiere = false; // la page fabriquée à l'avance est déjà à l'écran
   if (!debut) delete app.dataset.fabrique;
-  arreterMeditation(); fermerFeuille(); fermerPanneau(); $('#selection').hidden = true;
+  arreterMeditation(); fermerFeuille(); fermerPanneau(); fermerTiroir(true); $('#selection').hidden = true;
   document.body.classList.toggle('lecture', page === 'bible' || page === 'recherche');
   $$('.tete-nav a, .tete-don').forEach((a) => a.classList.toggle('actif', a.dataset.nav === ({ recherche: 'bible', livres: 'bible', capsule: 'mots', strong: 'lexique', plan: 'ma-bible' }[page] ?? page)));
-  const onglet = ['recherche'].includes(page) ? 'bible' : ['projet', 'versions', 'soutenir', 'lexique', 'strong', 'meditation', 'confidentialite', 'contact', 'compte'].includes(page) ? 'plus' : page === 'capsule' ? 'mots' : page === 'livres' ? 'bible' : page === 'plan' ? 'ma-bible' : page;
+  const onglet = ['recherche'].includes(page) ? 'bible' : ['projet', 'versions', 'soutenir', 'lexique', 'strong', 'meditation', 'parcours', 'confidentialite', 'contact', 'compte'].includes(page) ? 'aucun' : page === 'capsule' ? 'mots' : page === 'livres' ? 'bible' : page === 'plan' ? 'ma-bible' : page;
   $$('#onglets [data-onglet]').forEach((a) => { const on = a.dataset.onglet === onglet; a.classList.toggle('actif', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   document.body.classList.remove('barres-cachees');
-  const vues = { livres: pageTousLivres, capsule: pageUneCapsule, introuvable: pageIntrouvable, plan: pagePlan, parcours: pageParcoursApp, 'ma-bible': (r) => chargerParcours().then(moduleMB).then((m) => m.pageMaBible(ctxMB(), r)), meditation: pageMeditation, '': () => { accueil(); carteInstaller(); cartePlanAccueil(); }, bible: lecteur, recherche: recherche, strong: pageStrong, lexique: pageLexique, mots: pageMots, projet: pageProjet, soutenir: pageSoutenir, versions: pageVersions, confidentialite: pageConfidentialite, contact: pageContact, compte: () => moduleCompte().then((m) => m.pageCompte(ctxCompte())).catch(() => toast('Vérifiez votre connexion')) };
+  const vues = { livres: pageTousLivres, capsule: pageUneCapsule, introuvable: pageIntrouvable, plan: pagePlan, parcours: pageParcoursApp, 'ma-bible': (r) => chargerParcours().then(moduleMB).then((m) => m.pageMaBible(ctxMB(), r)), meditation: pageMeditation, '': () => { accueil(); accueilPerso(); carteInstaller(); cartePlanAccueil(); }, bible: lecteur, recherche: recherche, strong: pageStrong, lexique: pageLexique, mots: pageMots, projet: pageProjet, soutenir: pageSoutenir, versions: pageVersions, confidentialite: pageConfidentialite, contact: pageContact, compte: (r) => moduleCompte().then((m) => (r[0] === 'tableau' ? m.pageTableau(ctxCompte()) : m.pageCompte(ctxCompte()))).catch(() => toast('Vérifiez votre connexion')) };
   const T = { parcours: null, 'ma-bible': 'ma-bible', compte: 'compte', '': 'accueil', bible: null, livres: null, capsule: null, strong: null, recherche: 'bible', introuvable: 'autre' };
   if (page === 'mots') entete('mots', [MOTS.length]);
   else if (page === 'meditation' && rest[0] === 'theme') { const t = MED_THEMES.find((x) => x.id === rest[1]); if (t) entete('theme', [t]); }
@@ -409,13 +408,13 @@ async function lecteur(rest) {
 function barreLecteur() {
   const { v, code, c } = LEC; const ver = PAR_V[v]; const l = livreDe(code);
   return `<div class="barre">
+    <button class="profil-btn mobile-seul" type="button" data-tiroir aria-label="Ouvrir le menu et mon profil" aria-haspopup="dialog"><span class="avatar" data-avatar>${avatarHTML()}</span></button>
     <button class="choix livre" id="b-livre" aria-haspopup="dialog" aria-label="${esc(l.nom)} ${c}, changer de livre ou de chapitre"><span class="nom-long">${esc(l.nom)} ${c}</span><span class="nom-court">${esc(l.abr ?? l.nom)} ${c}</span> ${ICO.bas}</button>
     <button class="choix" id="b-version" aria-haspopup="dialog" title="${esc(ver.nom)}">${esc(ver.court)} <small>${esc(ver.nom.replace(/ · .*/, ''))}</small> ${ICO.bas}</button>
     <button class="bascule" id="b-comparer" aria-pressed="${!!pref.v2}" title="Comparer des versions"><span aria-hidden="true">⫴</span><span class="txt">Comparer</span></button>
     <button class="bascule" id="b-strong" aria-pressed="${pref.strong}" title="Afficher le grec et l’hébreu (Strong)"><span class="g">α</span><span class="txt">Strong</span></button>
     <button class="bascule" id="b-ecouter" title="Écouter ce chapitre"${AUDIOS && LEC && audiosPour(LEC.code, LEC.c).length ? '' : ' hidden'}>${ICO.casque}<span class="txt">Écouter</span></button>
     <span class="espace"></span>
-    <button class="ico-btn mobile-seul" id="b-chercher" aria-label="Chercher dans la Bible">${ICO.loupe}</button>
     <button class="ico-btn mobile-seul" id="b-plus-lect" aria-label="Plus d’options de lecture"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="18.5" cy="12" r="1.7" fill="currentColor"/></svg></button>
     <form class="barre-recherche" id="f-barre" role="search">${ICO.loupe}<input name="q" placeholder="Passage, mot, G26…" aria-label="Chercher" autocomplete="off"></form>
     <button class="ico-btn" id="b-reglages" aria-label="Réglages de lecture">${ICO.aa}</button>
@@ -427,7 +426,6 @@ function brancherBarre() {
   $('#b-comparer').addEventListener('click', () => { if (pref.v2) { pref.v2 = null; pref.v3 = null; sauver(); rendreChapitre(); majBarre(); } else choisirVersion('v2'); });
   $('#b-strong').addEventListener('click', () => { pref.strong = !pref.strong; sauver(); majBarre(); rendreChapitre(); if (pref.strong) toast(versionStrong() === 'org' || LEC.v === 'org' ? 'Touchez un mot hébreu ou grec pour ouvrir sa fiche' : 'Touchez un mot souligné pour ouvrir le grec ou l’hébreu'); });
   $('#b-reglages').addEventListener('click', reglages);
-  $('#b-chercher').addEventListener('click', feuilleRecherche);
   $('#b-plus-lect').addEventListener('click', optionsLecture);
   $('#b-ecouter').addEventListener('click', () => ecouter(LEC.code, LEC.c, { depuis: LEC.sel.size ? Math.min(...LEC.sel) : null }));
   $('#f-barre').addEventListener('submit', (e) => { e.preventDefault(); chercherGlobal(e.target.q.value); e.target.q.blur(); });
@@ -1132,11 +1130,12 @@ function pageConfidentialite() {
     <ul><li>Vos réglages de lecture et votre dernier chapitre</li><li>Vos surlignages, notes, favoris et votre historique de lecture</li><li>Votre plan de lecture et votre progression</li><li>Votre carnet de méditation et vos prières enregistrées</li><li>Une copie des pages et des chapitres déjà ouverts, pour lire sans connexion</li></ul>
     <p>${comptes ? 'Sans compte, ces données ne sont pas synchronisées.' : 'Ces données ne sont pas synchronisées.'} Elles disparaissent si vous effacez les données du navigateur ou si vous changez d’appareil : copiez dans un autre endroit ce qui compte pour vous.</p>
     ${comptes ? `<h2>Si vous ouvrez un compte (facultatif)</h2>
-    <ul><li><b>Votre adresse courriel</b>, pour vous envoyer un code de connexion. Il n’y a pas de mot de passe.</li>
+    <ul><li><b>Votre adresse courriel</b>, pour vous connecter. Il n’y a pas de mot de passe.</li>
+    <li><b>Votre profil</b> : prénom, nom, pays et photo, si vous les donnez. ${CONFIG.supabase?.google ? 'Si vous choisissez « Continuer avec Google », Google nous transmet votre nom, votre adresse et votre photo, rien d’autre : ni vos contacts, ni vos courriels.' : ''} Vous pouvez tout modifier ou effacer.</li>
     <li><b>Une copie de Ma Bible</b> : surlignages, notes, favoris, historique, plan de lecture, progression des parcours et carnet de méditation (vos notes écrites). Elle sert seulement à la retrouver sur vos autres appareils. Les prières enregistrées au micro ne quittent jamais l’appareil.</li>
     ${lettre ? '<li><b>La lettre du dimanche</b>, seulement si vous la demandez, avec la date de votre accord. Chaque lettre porte un lien pour se désinscrire en un clic.</li>' : ''}</ul>
-    <p>Personne d’autre que vous ne peut lire votre copie par le site. Elle est gardée par <b>Supabase</b> (base de données au Canada) ; les courriels sont envoyés par <b>Resend</b> (États-Unis). Seul le responsable du site peut accéder à la base en cas de panne, et il ne lit pas vos notes. Rien n’est vendu, partagé ni utilisé pour de la publicité.</p>
-    <p>Depuis <a href="#/compte">Mon compte</a>, vous pouvez ${lettre ? 'vous désinscrire de la lettre, ' : ''}vous déconnecter, ou <b>supprimer votre compte</b> : l’adresse${lettre ? ', la copie en ligne et l’abonnement' : ' et la copie en ligne'} sont alors effacés tout de suite.</p>
+    <p>Personne d’autre que vous ne peut lire votre copie par le site. Elle est gardée par <b>Supabase</b> (base de données au Canada) ; les courriels sont envoyés par <b>Resend</b> (États-Unis). Le responsable du site voit la liste des inscrits (nom, adresse, pays, date d’inscription et de dernière visite) et les remarques reçues. Il ne lit pas vos notes ni votre carnet ; il ne peut accéder à la base elle-même qu’en cas de panne. Rien n’est vendu, partagé ni utilisé pour de la publicité.</p>
+    <p>Depuis <a href="#/compte">Mon compte</a>, vous pouvez ${lettre ? 'vous désinscrire de la lettre, ' : ''}vous déconnecter, ou <b>supprimer votre compte</b> : l’adresse, le profil${lettre ? ', la copie en ligne et l’abonnement' : ' et la copie en ligne'} sont alors effacés tout de suite.</p>
     <h2>Les remarques</h2>
     <p>Quand vous envoyez une remarque, nous gardons votre message, la page d’où il vient et, si vous la donnez, votre adresse pour vous répondre. Écrivez-nous pour qu’il soit effacé.</p>` : ''}
     <h2>Le micro et la dictée</h2>
@@ -1221,31 +1220,105 @@ async function installer() {
   $('#i-x', f).onclick = fermerFeuille;
 }
 
-function menuPlus() {
-  const f = ouvrirFeuille(`<div class="feuille-tete"><h2>Un mot de la Bible</h2><button class="ico-btn" id="m-x" aria-label="Fermer">${ICO.x}</button></div>
-    <div class="feuille-corps menu-plus">
-      ${estInstallee() ? '' : `<button class="ligne-menu mise-avant" id="m-installer"><img src="img/icone-192.png" alt="" width="44" height="44"><span><b>Installer l’application</b><small>Sur l’écran d’accueil, en plein écran</small></span></button>`}
-      <a class="ligne-menu" href="#/ma-bible"><span class="pastille-ico">${ic('etoile')}</span><span><b>Ma Bible</b><small>Surlignages, notes, favoris, sauvegarde</small></span></a>
-      <a class="ligne-menu" href="#/parcours"><span class="pastille-ico">${ic('plan')}</span><span><b>Parcours guidés</b><small>Découvrir Jésus en 7 jours et d’autres</small></span></a>
-      <a class="ligne-menu" href="#/meditation"><span class="pastille-ico">${ic('meditation')}</span><span><b>Méditation guidée</b><small>Un verset, sept étapes, votre carnet</small></span></a>
-      <a class="ligne-menu" href="#/lexique"><span class="pastille-ico">${ic('lexique')}</span><span><b>Lexique grec et hébreu</b><small>Les mots de Strong, en français</small></span></a>
-      <a class="ligne-menu" href="#/projet"><span class="pastille-ico">${ic('projet')}</span><span><b>Le projet</b><small>La vision et ce qui arrive</small></span></a>
-      <a class="ligne-menu" href="#/versions"><span class="pastille-ico">${ic('versions')}</span><span><b>Les versions</b><small>${NB_FR()} Bibles françaises et leurs sources</small></span></a>
-      <a class="ligne-menu" href="#/soutenir"><span class="pastille-ico">${ic('soutenir')}</span><span><b>Soutenir</b><small>Prier, partager, s’abonner</small></span></a>
-      <a class="ligne-menu" href="#/compte"><span class="pastille-ico">${ic('bouclier')}</span><span><b>Mon compte</b><small>${localStorage.getItem('umb-session') ? 'Ma Bible synchronisée' : 'Ma Bible sur tous mes appareils (facultatif)'}</small></span></a>
-      <button class="ligne-menu" id="m-remarque"><span class="pastille-ico">${ic('voix')}</span><span><b>Une remarque ?</b><small>Une erreur, une question, un témoignage</small></span></button>
-      <a class="ligne-menu" href="#/contact"><span class="pastille-ico">${ic('voix')}</span><span><b>Contact</b><small>Une question, une erreur, un témoignage</small></span></a>
-      <a class="ligne-menu" href="#/confidentialite"><span class="pastille-ico">${ic('bouclier')}</span><span><b>Confidentialité</b><small>Ce qui reste sur votre appareil</small></span></a>
-      <div class="reseaux-menu">
-        <a href="https://www.youtube.com/@pasteurhamed" target="_blank" rel="noopener">YouTube</a><a href="https://www.instagram.com/un_mot_de_la_bible/" target="_blank" rel="noopener">Instagram</a><a href="https://www.tiktok.com/@hamedorouzime" target="_blank" rel="noopener">TikTok</a><a href="https://www.facebook.com/1499728966553646" target="_blank" rel="noopener">Facebook</a>
-      </div>
-    </div>`);
-  $('#m-x', f).onclick = fermerFeuille;
-  $('#m-installer', f) && ($('#m-installer', f).onclick = () => { fermerFeuille(); installer(); });
-  $('#m-remarque', f).onclick = () => { fermerFeuille(); remarque(); };
-  $$('a.ligne-menu', f).forEach((a) => a.addEventListener('click', fermerFeuille));
+// ---------- Profil et tiroir ----------
+const profilLocal = () => { try { return JSON.parse(localStorage.getItem('umb-profil') || 'null') ?? {}; } catch { return {}; } };
+const estConnecte = () => !!localStorage.getItem('umb-session');
+const PERSONNE = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.6" r="3.7"/><path d="M4.8 19.6c.9-3.6 3.7-5.4 7.2-5.4s6.3 1.8 7.2 5.4"/></svg>';
+function avatarHTML() {
+  const p = estConnecte() ? profilLocal() : {};
+  if (p.photo) return `<img src="${esc(p.photo)}" alt="" referrerpolicy="no-referrer">`;
+  if (p.prenom) return `<b>${esc([...p.prenom][0].toUpperCase())}</b>`;
+  return PERSONNE;
 }
-$('#onglet-plus')?.addEventListener('click', menuPlus);
+function majProfil() {
+  $$('[data-avatar]').forEach((a) => { a.innerHTML = avatarHTML(); a.classList.toggle('connecte', estConnecte()); const i = $('img', a); if (i) i.onerror = () => { a.innerHTML = PERSONNE; }; });
+}
+addEventListener('umb-profil', () => { majProfil(); if (lireURL && lireURL(location).route[0] === '') accueilPerso(); });
+majProfil();
+
+let tiroirRetour = null;
+const LIGNE = (href, ico, titre, val = '') => `<a class="tg-ligne" href="${href}">${ic(ico, 22)}<b>${titre}</b>${val ? `<small>${esc(val)}</small>` : ''}${ICO.d}</a>`;
+async function ouvrirTiroir(ev) {
+  tiroirRetour = ev?.currentTarget ?? document.activeElement;
+  await Promise.race([chargerParcours().catch(() => {}), new Promise((r) => setTimeout(r, 120))]);
+  const p = profilLocal(), ok = estConnecte(), pl = planActif(), e = pl ? etatPlan(pl) : null, nb = carnet().length;
+  const parc = (typeof parcoursEnCours === 'function' && PARCOURS ? parcoursEnCours() : '').split(' · ').pop();
+  const t = $('#tiroir');
+  t.innerHTML = `<div class="tg-tete">
+      <button class="ico-btn tg-x" aria-label="Fermer le menu">${ICO.x}</button>
+      <a class="tg-qui" href="#/compte"><span class="avatar grand${ok ? ' connecte' : ''}" data-avatar>${avatarHTML()}</span>
+        <span><b>Shalom${ok && p.prenom ? ', ' + esc(p.prenom) : ''}</b><i>${ok ? 'Voir mon profil' : 'Connexion ou inscription'} ${ICO.d}</i></span></a>
+    </div>
+    <div class="tg-corps">
+      ${p.admin && ok ? `<div class="tg-groupe">${LIGNE('#/compte/tableau', 'comparer', 'Tableau de bord')}</div>` : ''}
+      <div class="tg-large"><h2>Lire</h2><div class="tg-groupe">${LIGNE('#/bible', 'bible', 'La Bible')}${LIGNE('#/mots', 'capsule', 'Les capsules')}${LIGNE('#/ma-bible', 'etoile', 'Ma Bible')}</div></div>
+      <h2>Grandir</h2>
+      <div class="tg-groupe">
+        ${LIGNE('#/plan', 'plan', 'Plan de lecture', e ? `Jour ${Math.min(e.auj, e.n)} sur ${e.n}` : '')}
+        ${LIGNE('#/parcours', 'nt', 'Parcours guidés', parc)}
+        ${LIGNE('#/meditation', 'meditation', 'Méditation guidée')}
+        ${LIGNE('#/meditation/carnet', 'livre', 'Mon carnet', nb ? String(nb) : '')}
+      </div>
+      <h2>Étudier</h2>
+      <div class="tg-groupe">
+        ${LIGNE('#/lexique', 'lexique', 'Lexique grec et hébreu')}
+        ${LIGNE('#/versions', 'versions', 'Les versions', String(NB_FR()))}
+      </div>
+      <h2>Un mot de la Bible</h2>
+      <div class="tg-groupe">
+        ${LIGNE('#/projet', 'projet', 'Le projet')}
+        ${LIGNE('#/soutenir', 'soutenir', 'Soutenir')}
+        <button class="tg-ligne" id="tg-ecrire">${ic('voix', 22)}<b>Nous écrire</b>${ICO.d}</button>
+        ${LIGNE('#/confidentialite', 'bouclier', 'Confidentialité')}
+      </div>
+      ${estInstallee() ? '' : '<button class="tg-installer" id="tg-installer"><img src="img/icone-192.png" alt="" width="40" height="40"><span><b>Installer l’application</b><small>Sur votre écran d’accueil</small></span></button>'}
+      <div class="tg-reseaux"><a href="https://www.youtube.com/@pasteurhamed" target="_blank" rel="noopener">YouTube</a><a href="https://www.instagram.com/un_mot_de_la_bible/" target="_blank" rel="noopener">Instagram</a><a href="https://www.tiktok.com/@hamedorouzime" target="_blank" rel="noopener">TikTok</a><a href="https://www.facebook.com/1499728966553646" target="_blank" rel="noopener">Facebook</a></div>
+    </div>`;
+  majProfil();
+  t.hidden = false; $('#voile').hidden = false; document.body.classList.add('tiroir-ouvert'); t.scrollTop = 0;
+  requestAnimationFrame(() => requestAnimationFrame(() => t.classList.add('ouvert')));
+  $('.tg-x', t).onclick = () => fermerTiroir(); $('.tg-x', t).focus({ preventScroll: true });
+  $$('a', t).forEach((a) => a.addEventListener('click', () => fermerTiroir(true)));
+  $('#tg-ecrire', t).onclick = () => { fermerTiroir(true); remarque(); };
+  if ($('#tg-installer', t)) $('#tg-installer', t).onclick = () => { fermerTiroir(true); installer(); };
+}
+function fermerTiroir(vite = false) {
+  const t = $('#tiroir'); if (!t || t.hidden) return;
+  t.classList.remove('ouvert'); document.body.classList.remove('tiroir-ouvert');
+  if ($('#feuille').hidden && $('#panneau').hidden) $('#voile').hidden = true;
+  if (!vite && tiroirRetour?.isConnected) tiroirRetour.focus({ preventScroll: true });
+  setTimeout(() => { if (!t.classList.contains('ouvert')) t.hidden = true; }, vite ? 0 : 300);
+}
+document.addEventListener('click', (ev) => { const b = ev.target.closest?.('[data-tiroir]'); if (b) ouvrirTiroir({ currentTarget: b }); });
+document.addEventListener('keydown', (ev) => {
+  const t = $('#tiroir'); if (t.hidden) return;
+  if (ev.key === 'Escape') { fermerTiroir(); return; }
+  if (ev.key === 'Tab') { const l = $$('a, button', t); const a = l[0], z = l.at(-1); if (ev.shiftKey && document.activeElement === a) { ev.preventDefault(); z.focus(); } else if (!ev.shiftKey && document.activeElement === z) { ev.preventDefault(); a.focus(); } }
+});
+{ // glisser vers la gauche referme le tiroir
+  const t = $('#tiroir'); let x0 = null, y0 = 0, dx = 0;
+  t.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; }, { passive: true });
+  t.addEventListener('touchmove', (e) => { if (x0 == null) return; const x = e.touches[0].clientX - x0, y = e.touches[0].clientY - y0; if (!dx && Math.abs(y) > Math.abs(x)) { x0 = null; return; } dx = Math.min(0, x); if (dx < -8) { t.style.transition = 'none'; t.style.transform = `translateX(${dx}px)`; } }, { passive: true });
+  const fin = () => { t.style.transition = t.style.transform = ''; if (dx < -70) fermerTiroir(); x0 = null; dx = 0; };
+  t.addEventListener('touchend', fin); t.addEventListener('touchcancel', fin);
+}
+$('#onglet-chercher')?.addEventListener('click', feuilleRecherche);
+
+// ---------- Accueil : le salut et les raccourcis ----------
+function accueilPerso() {
+  const h = $('.heros'); if (!h) return;
+  const lu = !!localStorage.getItem('umb-lecteur'), l = livreDe(pref.livre), pl = planActif(), p = estConnecte() ? profilLocal() : {};
+  const revenu = estConnecte() || (lu && MB.hist.length > 0) || !!pl; // quelqu'un qui revient : son accueil, pas la présentation
+  h.classList.toggle('perso', revenu);
+  if (revenu) {
+    const s = $('#h-salut'); s.hidden = false;
+    s.innerHTML = `<small>${new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })}</small><span>Shalom${p.prenom ? ', <b>' + esc(p.prenom) + '</b>' : ''}</span>`;
+  }
+  const poser = (id, href, titre, sous) => { const t = $(id); if (!t) return; t.href = versURL(href); $('b', t).textContent = titre; $('small', t).textContent = sous; };
+  if (lu && l) poser('#t-lire', `bible/${pref.v}/${pref.livre}/${pref.chap}`, 'Reprendre', `${l.nom} ${pref.chap}`);
+  if (pl) { const e = etatPlan(pl); poser('#t-plan', 'plan', 'Mon plan', e.fini ? 'Terminé' : `Jour ${Math.min(e.auj, e.n)} sur ${e.n}`); }
+  if (localStorage.getItem('umb-parcours')) chargerParcours().then(() => { const [a, b] = parcoursEnCours().split(' · '); if (a) poser('#t-parcours', 'parcours', 'Mon parcours', b ? b[0].toUpperCase() + b.slice(1) : a); }).catch(() => {});
+}
 function remarque(o) { moduleCompte().then((m) => m.ouvrirRemarque(ctxCompte(), o)).catch(() => { location.href = `mailto:${COURRIEL}`; }); }
 document.addEventListener('click', (ev) => { const b = ev.target.closest?.('[data-remarque]'); if (b) { ev.preventDefault(); remarque({ ref: b.dataset.remarque || '' }); } });
 
@@ -2067,7 +2140,7 @@ const sauverOtes = (o) => localStorage.setItem('umb-otes', JSON.stringify(o));
 function remplacerMB(n) { for (const k of Object.keys(MB)) delete MB[k]; Object.assign(MB, { surl: {}, notes: {}, fav: {}, hist: [] }, n); }
 // ---------- compte facultatif et synchronisation (module chargé seulement si un compte est ouvert) ----------
 let moduleCptp = null;
-const moduleCompte = () => (moduleCptp ??= import('./compte.js?v=1').catch((e) => { moduleCptp = null; throw e; }));
+const moduleCompte = () => (moduleCptp ??= import('./compte.js?v=2').catch((e) => { moduleCptp = null; throw e; }));
 const aUnCompte = () => !!localStorage.getItem('umb-session') || localStorage.getItem('umb-banc') === '1';
 const ctxCompte = () => ({ ...ctxMB(), CONFIG, remplacerMB, rafraichir: rafraichirApresSynchro, ICO });
 let minuteurSync = null;
@@ -2087,7 +2160,7 @@ function sauverMB() {
 const idPassage = (code, c, vs) => { const s = [...vs].sort((a, b) => a - b); return `${code}.${c}.${s[0]}${s.length > 1 ? '-' + s[s.length - 1] : ''}`; };
 const favDe = (code, c, vs) => MB.fav[idPassage(code, c, vs)];
 let moduleMBp = null;
-const moduleMB = () => (moduleMBp ??= import('./mabible.js?v=3').catch((e) => { moduleMBp = null; toast('Vérifiez votre connexion'); throw e; }));
+const moduleMB = () => (moduleMBp ??= import('./mabible.js?v=4').catch((e) => { moduleMBp = null; toast('Vérifiez votre connexion'); throw e; }));
 const ctxMB = () => ({ parcoursEnCours, $, $$, esc, ic, ICO, toast, copier, ouvrirFeuille, fermerFeuille, aller, norm, slug, livreDe, livreJSON, plat, refTxt, PAR_V, VERSIONS, LIVRES, MB, sauverMB, planActif, carnet, idbMed, app, pref, ouvrirNote });
 
 function marquerMB() {

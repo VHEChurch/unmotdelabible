@@ -39,7 +39,7 @@ export async function pageMaBible(x, rest) {
   const nb = { surlignages: passagesSurlignes(MB).length, notes: Object.keys(MB.notes).length, favoris: Object.keys(MB.fav).length, historique: MB.hist.length };
   x.app.innerHTML = `<div class="page ma-bible">
     <span class="surtitre">Ma Bible</span><h1 class="h2">Ce que la Parole <span class="or">a touché en vous.</span></h1>
-    <p class="chapo">Vos surlignages, vos notes, vos favoris et votre lecture, gardés sur cet appareil, sans compte. Pour les retrouver sur un autre appareil, ouvrez un compte facultatif, ou sauvegardez-les dans un fichier.</p>
+    <p class="chapo">Vos surlignages, vos notes, vos favoris et votre lecture, ${localStorage.getItem('umb-session') ? 'réunis au même endroit et synchronisés avec votre compte.' : 'gardés sur cet appareil. Pour les retrouver partout, ouvrez un compte gratuit, ou sauvegardez-les dans un fichier.'}</p>
     <div class="mb-cartes">
       <a class="mb-carte" href="#/plan">${ic('plan', 26)}<span><b>${plan ? esc(plan.titre) : 'Plan de lecture'}</b><small>${plan ? 'Continuer mon plan' : 'Créer mon plan, à mon rythme'}</small></span></a>
       <a class="mb-carte" href="#/meditation/carnet">${ic('meditation', 26)}<span><b>Carnet de méditation</b><small>${carnet.length ? `${carnet.length} méditation${carnet.length > 1 ? 's' : ''}` : 'Vos méditations guidées'}</small></span></a>
@@ -125,7 +125,7 @@ function vide(x, o) {
 
 // ---------- sauvegarde ----------
 // propres à l'appareil : jamais dans une sauvegarde, jamais effacés par une restauration
-const PROPRES = ['umb-install-vu', 'umb-ecoute-place', 'umb-session', 'umb-synchro', 'umb-banc', 'umb-banc-serveur'];
+const PROPRES = ['umb-install-vu', 'umb-ecoute-place', 'umb-session', 'umb-synchro', 'umb-profil', 'umb-pkce', 'umb-banc', 'umb-banc-serveur'];
 async function audiosMed(x) {
   try {
     const db = await x.idbMed();
