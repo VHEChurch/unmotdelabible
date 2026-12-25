@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <base href="/">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: https:; connect-src 'self' https://api.youversion.com; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: https:; connect-src 'self' https://api.youversion.com https://ykeatzepxkqbbfifotei.supabase.co; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Découvrir Jésus, jour 1 : La Parole a dressé sa tente | Un mot de la Bible</title>
 <meta name="description" content="Jean 1.1-18 : Jean ne commence pas par une crèche. Il commence avant le temps : « Au commencement était la Parole. » Cette Parole était avec Dieu, et elle…">
@@ -30,11 +30,12 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preload" href="fonts/anton-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/montserrat-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/site.css?v=34">
-<link rel="modulepreload" href="js/app.js?v=43">
-<link rel="modulepreload" href="js/adresses.js?v=3">
+<link rel="stylesheet" href="css/site.css?v=35">
+<link rel="modulepreload" href="js/app.js?v=44">
+<link rel="modulepreload" href="js/adresses.js?v=4">
 <link rel="modulepreload" href="js/gabarits.js?v=4">
 <link rel="modulepreload" href="js/morph.js?v=3">
+<link rel="modulepreload" href="js/synchro.js?v=1">
 <link rel="preload" href="data/bibles/versions.json" as="fetch" crossorigin>
 <link rel="preload" href="data/bibles/livres.json" as="fetch" crossorigin>
 <link rel="preload" href="data/capsules.json" as="fetch" crossorigin>
@@ -70,7 +71,9 @@
     </section>
     <section class="pj-bloc"><h2><span>2</span>Comprendre</h2><p>Jean ne commence pas par une crèche. Il commence avant le temps : « Au commencement était la Parole. » Cette Parole était avec Dieu, et elle était Dieu. Tout a été fait par elle.</p><p>Puis vient la phrase la plus étonnante de la Bible : « la parole a été faite chair ». Le Dieu éternel est devenu un homme, avec un visage, une voix, une histoire.</p><p>Le mot grec traduit par « habiter » est σκηνόω : dresser sa tente. Dans le désert, Dieu habitait au milieu d’Israël dans une tente, le tabernacle. En Jésus, il dresse sa tente au milieu de nous. Dieu ne reste pas loin. Il vient là où nous vivons.</p><p>Et ceux qui le reçoivent deviennent enfants de Dieu (verset 12). Le chemin commence ici : recevoir celui qui est venu.</p></section>
     <section class="pj-bloc pj-mot"><h2><span>3</span>Le mot</h2>
-      <a class="pj-lex" href="/lexique/grec/g4637-skenoo/"><span class="grec" lang="el">σκηνόω</span><span><i>skēnóō</i><b>dresser sa tente, habiter</b><small>Ouvrir la fiche du lexique</small></span></a>
+      <div class="pj-cap"><a class="vignette" href="/capsules/skenoo-dresser-sa-tente/">
+    <img src="media/affiches/n5-skenoo.jpg" alt="" width="216" height="384" loading="lazy">
+    <span class="bas"><span class="grec">σκηνόω</span><small>DRESSER SA TENTE</small></span></a><div><p class="pj-grec"><span class="grec" lang="el">σκηνόω</span> <i>skēnóō</i></p><p>dresser sa tente, habiter</p><a class="lien-fleche" href="/capsules/skenoo-dresser-sa-tente/">Voir la capsule en une minute</a> <a class="lien-fleche" href="/lexique/grec/g4637-skenoo/">Le mot dans le lexique</a></div></div>
     </section>
     <section class="pj-bloc"><h2><span>4</span>Réfléchir</h2><ul class="pj-questions"><li>Est-ce que tu vois Dieu plutôt loin de toi, ou proche ?</li><li>Qu’est-ce que cela change pour toi que Dieu soit venu habiter parmi nous ?</li></ul></section>
     <section class="pj-bloc pj-priere"><h2><span>5</span>Prier</h2><p>Seigneur Jésus, tu es la Parole de Dieu faite homme. Tu es venu habiter parmi nous. Je veux te recevoir et apprendre à te connaître. Amen.</p></section>
@@ -117,6 +120,6 @@
 <div class="feuille" id="feuille" role="dialog" aria-modal="true" hidden></div>
 <div class="selection" id="selection" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script type="module" src="js/app.js?v=43"></script>
+<script type="module" src="js/app.js?v=44"></script>
 </body>
 </html>

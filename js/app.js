@@ -1,5 +1,6 @@
+import { marquerMB as noterChangementsMB, marquerListe, marquerObjet } from './synchro.js?v=1';
 import { morphFr } from './morph.js?v=3';
-import { creerAdresses, TITRES, titreComplet, SITE, slug } from './adresses.js?v=3';
+import { creerAdresses, TITRES, titreComplet, SITE, slug } from './adresses.js?v=4';
 import { pageCapsule, pageLivres, capsulesDuChapitre, videoWeb, heros, suiteAccueil, pageListeParcours, pageParcours, pageJourParcours } from './gabarits.js?v=4';
 // Un mot de la Bible · site
 const $ = (s, r = document) => r.querySelector(s);
@@ -92,6 +93,7 @@ async function init() {
   window.addEventListener('hashchange', () => { if (location.hash.startsWith('#/')) route(); }); // ancien lien collé dans la barre d'adresse
   suivreLiens();
   route();
+  synchroAuDemarrage();
 }
 
 // ---------- Préférences ----------
@@ -283,11 +285,11 @@ function route() {
   arreterMeditation(); fermerFeuille(); fermerPanneau(); $('#selection').hidden = true;
   document.body.classList.toggle('lecture', page === 'bible' || page === 'recherche');
   $$('.tete-nav a, .tete-don').forEach((a) => a.classList.toggle('actif', a.dataset.nav === ({ recherche: 'bible', livres: 'bible', capsule: 'mots', strong: 'lexique', plan: 'ma-bible' }[page] ?? page)));
-  const onglet = ['recherche'].includes(page) ? 'bible' : ['projet', 'versions', 'soutenir', 'lexique', 'strong', 'meditation', 'confidentialite', 'contact'].includes(page) ? 'plus' : page === 'capsule' ? 'mots' : page === 'livres' ? 'bible' : page === 'plan' ? 'ma-bible' : page;
+  const onglet = ['recherche'].includes(page) ? 'bible' : ['projet', 'versions', 'soutenir', 'lexique', 'strong', 'meditation', 'confidentialite', 'contact', 'compte'].includes(page) ? 'plus' : page === 'capsule' ? 'mots' : page === 'livres' ? 'bible' : page === 'plan' ? 'ma-bible' : page;
   $$('#onglets [data-onglet]').forEach((a) => { const on = a.dataset.onglet === onglet; a.classList.toggle('actif', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   document.body.classList.remove('barres-cachees');
-  const vues = { livres: pageTousLivres, capsule: pageUneCapsule, introuvable: pageIntrouvable, plan: pagePlan, parcours: pageParcoursApp, 'ma-bible': (r) => chargerParcours().then(moduleMB).then((m) => m.pageMaBible(ctxMB(), r)), meditation: pageMeditation, '': () => { accueil(); carteInstaller(); cartePlanAccueil(); }, bible: lecteur, recherche: recherche, strong: pageStrong, lexique: pageLexique, mots: pageMots, projet: pageProjet, soutenir: pageSoutenir, versions: pageVersions, confidentialite: pageConfidentialite, contact: pageContact };
-  const T = { parcours: null, 'ma-bible': 'ma-bible', '': 'accueil', bible: null, livres: null, capsule: null, strong: null, recherche: 'bible', introuvable: 'autre' };
+  const vues = { livres: pageTousLivres, capsule: pageUneCapsule, introuvable: pageIntrouvable, plan: pagePlan, parcours: pageParcoursApp, 'ma-bible': (r) => chargerParcours().then(moduleMB).then((m) => m.pageMaBible(ctxMB(), r)), meditation: pageMeditation, '': () => { accueil(); carteInstaller(); cartePlanAccueil(); }, bible: lecteur, recherche: recherche, strong: pageStrong, lexique: pageLexique, mots: pageMots, projet: pageProjet, soutenir: pageSoutenir, versions: pageVersions, confidentialite: pageConfidentialite, contact: pageContact, compte: () => moduleCompte().then((m) => m.pageCompte(ctxCompte())).catch(() => toast('Vérifiez votre connexion')) };
+  const T = { parcours: null, 'ma-bible': 'ma-bible', compte: 'compte', '': 'accueil', bible: null, livres: null, capsule: null, strong: null, recherche: 'bible', introuvable: 'autre' };
   if (page === 'mots') entete('mots', [MOTS.length]);
   else if (page === 'meditation' && rest[0] === 'theme') { const t = MED_THEMES.find((x) => x.id === rest[1]); if (t) entete('theme', [t]); }
   else if (!(page in T)) entete(page, [], { index: !rest.length });
@@ -1112,7 +1114,7 @@ function pageContact() {
   app.innerHTML = `<div class="page texte-page">
     <span class="surtitre">Contact</span><h1 class="h2">Écrivez-nous.</h1>
     <p class="chapo">Une question, une erreur à signaler, un témoignage, un sujet de prière ou un mot que vous aimeriez comprendre ?</p>
-    <p><a class="btn btn-braise" href="mailto:${COURRIEL}">${COURRIEL}</a></p>
+    <p><button class="btn btn-braise" data-remarque="">Écrire une remarque</button> <a class="btn" href="mailto:${COURRIEL}">${COURRIEL}</a></p>
     <h2>Signaler une erreur</h2>
     <p>Indiquez le passage ou le mot, la version de la Bible et ce qui ne va pas. Un lien vers la page nous aide beaucoup.</p>
     <h2>Qui publie ce site</h2>
@@ -1122,12 +1124,21 @@ function pageContact() {
   </div>`;
 }
 function pageConfidentialite() {
+  const comptes = !!CONFIG.supabase?.url; const lettre = comptes && !!CONFIG.supabase.lettre;
   app.innerHTML = `<div class="page texte-page">
     <span class="surtitre">Confidentialité</span><h1 class="h2">Ce qui est à vous <span class="or">reste à vous.</span></h1>
-    <p class="chapo">Pas de compte, pas de publicité, pas de mesure d’audience, pas de cookies de notre part. Nous ne recevons ni vos notes, ni vos prières, ni vos recherches.</p>
+    <p class="chapo">${comptes ? 'Pas de compte obligatoire' : 'Pas de compte'}, pas de publicité, pas de mesure d’audience, pas de cookies de notre part. ${comptes ? 'Sans compte, nous ne recevons ni vos notes, ni vos prières, ni vos recherches.' : 'Nous ne recevons ni vos notes, ni vos prières, ni vos recherches.'}</p>
     <h2>Ce qui est gardé sur votre appareil</h2>
     <ul><li>Vos réglages de lecture et votre dernier chapitre</li><li>Vos surlignages, notes, favoris et votre historique de lecture</li><li>Votre plan de lecture et votre progression</li><li>Votre carnet de méditation et vos prières enregistrées</li><li>Une copie des pages et des chapitres déjà ouverts, pour lire sans connexion</li></ul>
-    <p>Ces données ne sont pas synchronisées. Elles disparaissent si vous effacez les données du navigateur ou si vous changez d’appareil : copiez dans un autre endroit ce qui compte pour vous.</p>
+    <p>${comptes ? 'Sans compte, ces données ne sont pas synchronisées.' : 'Ces données ne sont pas synchronisées.'} Elles disparaissent si vous effacez les données du navigateur ou si vous changez d’appareil : copiez dans un autre endroit ce qui compte pour vous.</p>
+    ${comptes ? `<h2>Si vous ouvrez un compte (facultatif)</h2>
+    <ul><li><b>Votre adresse courriel</b>, pour vous envoyer un code de connexion. Il n’y a pas de mot de passe.</li>
+    <li><b>Une copie de Ma Bible</b> : surlignages, notes, favoris, historique, plan de lecture, progression des parcours et carnet de méditation (vos notes écrites). Elle sert seulement à la retrouver sur vos autres appareils. Les prières enregistrées au micro ne quittent jamais l’appareil.</li>
+    ${lettre ? '<li><b>La lettre du dimanche</b>, seulement si vous la demandez, avec la date de votre accord. Chaque lettre porte un lien pour se désinscrire en un clic.</li>' : ''}</ul>
+    <p>Personne d’autre que vous ne peut lire votre copie par le site. Elle est gardée par <b>Supabase</b> (base de données au Canada) ; les courriels sont envoyés par <b>Resend</b> (États-Unis). Seul le responsable du site peut accéder à la base en cas de panne, et il ne lit pas vos notes. Rien n’est vendu, partagé ni utilisé pour de la publicité.</p>
+    <p>Depuis <a href="#/compte">Mon compte</a>, vous pouvez ${lettre ? 'vous désinscrire de la lettre, ' : ''}vous déconnecter, ou <b>supprimer votre compte</b> : l’adresse${lettre ? ', la copie en ligne et l’abonnement' : ' et la copie en ligne'} sont alors effacés tout de suite.</p>
+    <h2>Les remarques</h2>
+    <p>Quand vous envoyez une remarque, nous gardons votre message, la page d’où il vient et, si vous la donnez, votre adresse pour vous répondre. Écrivez-nous pour qu’il soit effacé.</p>` : ''}
     <h2>Le micro et la dictée</h2>
     <p>Quand vous touchez le micro pendant une méditation, votre voix est enregistrée sur votre appareil seulement.</p>
     <p>La dictée, qui écrit vos paroles, est un service de votre navigateur. Selon l’appareil, <b>votre voix peut être envoyée à Google, à Apple ou à un autre fournisseur</b> pour être transformée en texte. La dictée est éteinte au départ : c’est vous qui la choisissez, avant chaque méditation. Vous pouvez aussi écrire vos notes au clavier.</p>
@@ -1135,14 +1146,15 @@ function pageConfidentialite() {
     <ul>
       <li><b>GitHub Pages</b> héberge le site et les vidéos. Comme tout hébergeur, il reçoit votre adresse IP.</li>
       <li><b>YouVersion</b> fournit la Bible du Semeur et la lecture audio. Votre navigateur s’y connecte seulement quand vous lisez cette version ou que vous écoutez un chapitre.</li>
+      ${comptes ? '<li><b>Supabase</b> garde les comptes, les copies de Ma Bible et les remarques. <b>Resend</b> envoie les codes de connexion' + (lettre ? ' et la lettre du dimanche' : '') + '.</li>' : ''}
     </ul>
     <p>Les liens vers YouTube, Instagram, TikTok, Facebook ou bible.com ouvrent des sites qui ont leurs propres règles.</p>
     <h2>Effacer mes données</h2>
-    <p>Ce bouton efface de cet appareil vos réglages, vos surlignages, notes et favoris, votre historique, votre plan, votre carnet et vos enregistrements. Pensez à <a href="#/ma-bible">télécharger une sauvegarde</a> avant.</p>
+    <p>${comptes ? 'Ce bouton n’efface pas votre compte (pour cela, allez dans <a href="#/compte">Mon compte</a>). ' : ''}Ce bouton efface de cet appareil vos réglages, vos surlignages, notes et favoris, votre historique, votre plan, votre carnet et vos enregistrements. Pensez à <a href="#/ma-bible">télécharger une sauvegarde</a> avant.</p>
     <p><button class="btn" id="cf-effacer">Effacer mes données</button></p>
     <h2>Une question ?</h2>
     <p>Écrivez à <a href="mailto:${COURRIEL}">${COURRIEL}</a>. Responsable : ${RESPONSABLE}, Edmonton (Canada).</p>
-    <p class="maj">Mise à jour : 22 décembre 2026</p>
+    <p class="maj">Mise à jour : 25 décembre 2026</p>
   </div>`;
   $('#cf-effacer').onclick = () => {
     const f = ouvrirFeuille(`<div class="feuille-tete"><h2>Tout effacer ?</h2></div><div class="feuille-corps"><p>Vos réglages, vos surlignages, notes et favoris, votre historique, votre plan de lecture, votre carnet et vos prières enregistrées seront effacés de cet appareil. Cela ne peut pas être annulé.</p><div class="med-actions"><button class="btn btn-braise" id="cf-oui">Tout effacer</button><button class="btn" id="cf-non">Annuler</button></div></div>`);
@@ -1220,6 +1232,8 @@ function menuPlus() {
       <a class="ligne-menu" href="#/projet"><span class="pastille-ico">${ic('projet')}</span><span><b>Le projet</b><small>La vision et ce qui arrive</small></span></a>
       <a class="ligne-menu" href="#/versions"><span class="pastille-ico">${ic('versions')}</span><span><b>Les versions</b><small>${NB_FR()} Bibles françaises et leurs sources</small></span></a>
       <a class="ligne-menu" href="#/soutenir"><span class="pastille-ico">${ic('soutenir')}</span><span><b>Soutenir</b><small>Prier, partager, s’abonner</small></span></a>
+      <a class="ligne-menu" href="#/compte"><span class="pastille-ico">${ic('bouclier')}</span><span><b>Mon compte</b><small>${localStorage.getItem('umb-session') ? 'Ma Bible synchronisée' : 'Ma Bible sur tous mes appareils (facultatif)'}</small></span></a>
+      <button class="ligne-menu" id="m-remarque"><span class="pastille-ico">${ic('voix')}</span><span><b>Une remarque ?</b><small>Une erreur, une question, un témoignage</small></span></button>
       <a class="ligne-menu" href="#/contact"><span class="pastille-ico">${ic('voix')}</span><span><b>Contact</b><small>Une question, une erreur, un témoignage</small></span></a>
       <a class="ligne-menu" href="#/confidentialite"><span class="pastille-ico">${ic('bouclier')}</span><span><b>Confidentialité</b><small>Ce qui reste sur votre appareil</small></span></a>
       <div class="reseaux-menu">
@@ -1228,9 +1242,12 @@ function menuPlus() {
     </div>`);
   $('#m-x', f).onclick = fermerFeuille;
   $('#m-installer', f) && ($('#m-installer', f).onclick = () => { fermerFeuille(); installer(); });
+  $('#m-remarque', f).onclick = () => { fermerFeuille(); remarque(); };
   $$('a.ligne-menu', f).forEach((a) => a.addEventListener('click', fermerFeuille));
 }
 $('#onglet-plus')?.addEventListener('click', menuPlus);
+function remarque(o) { moduleCompte().then((m) => m.ouvrirRemarque(ctxCompte(), o)).catch(() => { location.href = `mailto:${COURRIEL}`; }); }
+document.addEventListener('click', (ev) => { const b = ev.target.closest?.('[data-remarque]'); if (b) { ev.preventDefault(); remarque({ ref: b.dataset.remarque || '' }); } });
 
 function feuilleRecherche() {
   const f = ouvrirFeuille(`<div class="chercheur"><form class="feuille-tete" id="fr-form" role="search">${ICO.loupe}<input name="q" placeholder="Tapez un verset, même de mémoire" aria-label="Chercher un verset, une référence ou un mot" autocomplete="off" enterkeyhint="search"><button class="ico-btn" type="button" id="fr-x" aria-label="Fermer">${ICO.x}</button></form>
@@ -1286,7 +1303,7 @@ function carteInstaller() {
 // ======================================================================
 const CLE_PLAN = 'umb-plan';
 const planActif = () => { try { return JSON.parse(localStorage.getItem(CLE_PLAN) || 'null'); } catch { return null; } };
-const sauverPlan = (p) => { if (p) localStorage.setItem(CLE_PLAN, JSON.stringify(p)); else localStorage.removeItem(CLE_PLAN); };
+const sauverPlan = (p) => { const o = otes(); if (p) { p.m = new Date().toISOString(); o.plan = null; localStorage.setItem(CLE_PLAN, JSON.stringify(p)); } else { if (localStorage.getItem(CLE_PLAN)) o.plan = new Date().toISOString(); localStorage.removeItem(CLE_PLAN); } sauverOtes(o); planifierSynchro(); };
 const jourISO = (d = new Date()) => d.toLocaleDateString('fr-CA');
 const ajouterJours = (iso, n) => { const [a, m, j] = iso.split('-').map(Number); return jourISO(new Date(a, m - 1, j + n)); };
 const ecartJours = (a, b) => { const [x, y, z] = a.split('-').map(Number), [u, v, w] = b.split('-').map(Number); return Math.round((new Date(u, v - 1, w) - new Date(x, y - 1, z)) / 864e5); };
@@ -1527,7 +1544,7 @@ function cartePlanAccueil() {
 // ======================================================================
 const CLE_CARNET = 'umb-carnet';
 const carnet = () => { try { return JSON.parse(localStorage.getItem(CLE_CARNET) || '[]'); } catch { return []; } };
-const sauverCarnet = (l) => localStorage.setItem(CLE_CARNET, JSON.stringify(l));
+const sauverCarnet = (l) => { const o = otes(); o.carnet ??= {}; marquerListe(lireStock(CLE_CARNET, []), l, o.carnet); sauverOtes(o); localStorage.setItem(CLE_CARNET, JSON.stringify(l)); planifierSynchro(); };
 const majEntree = (id, f) => { const l = carnet(); const e = l.find((x) => x.id === id); if (e) { f(e); sauverCarnet(l); } return e; };
 function idbMed() {
   return new Promise((ok, ko) => { const r = indexedDB.open('umb-meditation', 1); r.onupgradeneeded = () => r.result.createObjectStore('audio'); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
@@ -2043,15 +2060,34 @@ function rendreMobile(d) {
 const CLE_MB = 'umb-mabible';
 const MB = (() => { const vide = { surl: {}, notes: {}, fav: {}, hist: [] }; try { return { ...vide, ...JSON.parse(localStorage.getItem(CLE_MB) || '{}') }; } catch { return vide; } })();
 let mbPersiste = false;
+const lireStock = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+// traces des suppressions (carnet, parcours, plan), pour que la synchronisation ne fasse rien revenir
+const otes = () => lireStock('umb-otes', {});
+const sauverOtes = (o) => localStorage.setItem('umb-otes', JSON.stringify(o));
+function remplacerMB(n) { for (const k of Object.keys(MB)) delete MB[k]; Object.assign(MB, { surl: {}, notes: {}, fav: {}, hist: [] }, n); }
+// ---------- compte facultatif et synchronisation (module chargé seulement si un compte est ouvert) ----------
+let moduleCptp = null;
+const moduleCompte = () => (moduleCptp ??= import('./compte.js?v=1').catch((e) => { moduleCptp = null; throw e; }));
+const aUnCompte = () => !!localStorage.getItem('umb-session') || localStorage.getItem('umb-banc') === '1';
+const ctxCompte = () => ({ ...ctxMB(), CONFIG, remplacerMB, rafraichir: rafraichirApresSynchro, ICO });
+let minuteurSync = null;
+function planifierSynchro() { if (!localStorage.getItem('umb-session')) return; clearTimeout(minuteurSync); minuteurSync = setTimeout(() => moduleCompte().then((m) => m.synchroniser(ctxCompte())).catch(() => {}), 4000); }
+function rafraichirApresSynchro() { const p = lireURL(location).route[0]; if (['ma-bible', 'plan', 'parcours', 'meditation', 'compte'].includes(p) || (p === 'bible' && $('.lecteur'))) { if (p === 'bible') marquerMB(); else route(); } }
+function synchroAuDemarrage() {
+  if (!localStorage.getItem('umb-session')) return;
+  const go = () => moduleCompte().then((m) => m.synchroniser(ctxCompte())).catch(() => {});
+  setTimeout(go, 1500);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') go(); });
+}
 function sauverMB() {
-  try { localStorage.setItem(CLE_MB, JSON.stringify(MB)); } catch { toast('L’appareil est plein : téléchargez une sauvegarde de Ma Bible'); }
+  try { noterChangementsMB(lireStock(CLE_MB, {}), MB); localStorage.setItem(CLE_MB, JSON.stringify(MB)); planifierSynchro(); } catch { toast('L’appareil est plein : téléchargez une sauvegarde de Ma Bible'); }
   // demande au navigateur de ne pas effacer ces données quand il manque de place
   if (!mbPersiste && navigator.storage?.persist) { mbPersiste = true; navigator.storage.persist().catch(() => {}); }
 }
 const idPassage = (code, c, vs) => { const s = [...vs].sort((a, b) => a - b); return `${code}.${c}.${s[0]}${s.length > 1 ? '-' + s[s.length - 1] : ''}`; };
 const favDe = (code, c, vs) => MB.fav[idPassage(code, c, vs)];
 let moduleMBp = null;
-const moduleMB = () => (moduleMBp ??= import('./mabible.js?v=2').catch((e) => { moduleMBp = null; toast('Vérifiez votre connexion'); throw e; }));
+const moduleMB = () => (moduleMBp ??= import('./mabible.js?v=3').catch((e) => { moduleMBp = null; toast('Vérifiez votre connexion'); throw e; }));
 const ctxMB = () => ({ parcoursEnCours, $, $$, esc, ic, ICO, toast, copier, ouvrirFeuille, fermerFeuille, aller, norm, slug, livreDe, livreJSON, plat, refTxt, PAR_V, VERSIONS, LIVRES, MB, sauverMB, planActif, carnet, idbMed, app, pref, ouvrirNote });
 
 function marquerMB() {
@@ -2150,7 +2186,7 @@ function basculerMinuterie() {
 // ======================================================================
 const CLE_PARC = 'umb-parcours';
 const progParc = () => { try { return JSON.parse(localStorage.getItem(CLE_PARC) || '{}'); } catch { return {}; } };
-const sauverParc = (o) => { try { localStorage.setItem(CLE_PARC, JSON.stringify(o)); } catch { /* stockage plein */ } };
+const sauverParc = (p) => { try { const o = otes(); o.parcours ??= {}; marquerObjet(lireStock(CLE_PARC, {}), p, o.parcours); sauverOtes(o); localStorage.setItem(CLE_PARC, JSON.stringify(p)); planifierSynchro(); } catch { /* stockage plein */ } };
 let PARCOURS = null;
 const chargerParcours = async () => (PARCOURS ??= await charger('data/parcours.json').catch(() => []));
 function parcoursEnCours() {

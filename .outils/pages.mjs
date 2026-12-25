@@ -204,7 +204,7 @@ for (const p of ['projet', 'soutenir', 'versions', 'contact', 'confidentialite',
 // ---------- 4. Page de secours, plan du site ----------
 ecrire('404.html', rempl(COQUILLE, /<meta name="robots" content="[^"]*">/, '<meta name="robots" content="noindex, follow">'));
 // Ma Bible : page personnelle, dessinée sur l'appareil (jamais indexée, absente du plan du site)
-ecrire('ma-bible/index.html', rempl(COQUILLE, /<meta name="robots" content="[^"]*">/, '<meta name="robots" content="noindex, follow">'));
+for (const p of ['ma-bible', 'compte']) ecrire(p + '/index.html', rempl(COQUILLE, /<meta name="robots" content="[^"]*">/, '<meta name="robots" content="noindex, follow">'));
 ecrire('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${plan.map(([c, d]) => `<url><loc>${SITE}${c}</loc>${d ? `<lastmod>${d}</lastmod>` : ''}</url>`).join('\n')}\n</urlset>\n`);
 ecrire('robots.txt', `User-agent: *\nDisallow: /recherche/\n\nSitemap: ${SITE}/sitemap.xml\n`);
 console.log(`${AUJ} · ${pages} pages · ${CAPS.length} capsules sorties, ${nbFutures} au coffre · ${DEFINIS.length} mots définis · ${ecrits} fichiers écrits`);

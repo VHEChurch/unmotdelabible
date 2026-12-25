@@ -5,7 +5,7 @@
 export const SITE = 'https://unmotdelabible.com';
 export const slug = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/œ/g, 'oe').replace(/æ/g, 'ae').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 const decoder = (s) => { try { return decodeURIComponent(s); } catch { return s; } };
-const FIXES = { projet: 1, soutenir: 1, versions: 1, contact: 1, confidentialite: 1, plan: 1, 'ma-bible': 1, parcours: 1 };
+const FIXES = { projet: 1, soutenir: 1, versions: 1, contact: 1, confidentialite: 1, plan: 1, 'ma-bible': 1, parcours: 1, compte: 1 };
 
 export function creerAdresses(livres, { strong = {}, capsules = [], themes = [] } = {}) {
   const versSlug = Object.fromEntries(livres.map((l) => [l.code, slug(l.nom)]));
@@ -89,6 +89,7 @@ export const TITRES = {
     : j ? [`${p.titre}, jour ${j.n} : ${j.titre}`, `${j.lecture.ref} : ${j.texte[0]}`.slice(0, 158).replace(/\s\S*$/, '…')]
     : [`${p.titre} · ${p.sous}`, p.intro.slice(0, 160)]),
   'ma-bible': () => ['Ma Bible', 'Vos surlignages, vos notes, vos favoris et votre historique de lecture, gardés sur votre appareil, avec une sauvegarde en fichier.'],
+  compte: () => ['Mon compte', 'Un compte facultatif, sans mot de passe, pour retrouver Ma Bible sur tous vos appareils.'],
   plan: () => ['Plan de lecture de la Bible personnalisé', 'Créez votre plan de lecture : toute la Bible, le Nouveau Testament, les Évangiles ou les livres de votre choix, en 30 jours ou en un an.'],
   bible: () => ['La Bible en français', 'Lisez la Bible en français.'],
   autre: () => ['Page introuvable', 'Cette page n’existe pas.'],

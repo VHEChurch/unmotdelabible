@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <base href="/">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: https:; connect-src 'self' https://api.youversion.com; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: https:; connect-src 'self' https://api.youversion.com https://ykeatzepxkqbbfifotei.supabase.co; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Que veut dire σωτήρ (sōtēr) dans la Bible ? Sauveur | Un mot de la Bible</title>
 <meta name="description" content="σωτήρ (sōtēr) : Sauveur. Luc 2.11 : « Aujourd’hui, dans la ville de David, il vous est né un Sauveur, qui est le Christ, le Seigneur. » Une capsule d’une…">
@@ -30,11 +30,12 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preload" href="fonts/anton-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/montserrat-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/site.css?v=34">
-<link rel="modulepreload" href="js/app.js?v=43">
-<link rel="modulepreload" href="js/adresses.js?v=3">
+<link rel="stylesheet" href="css/site.css?v=35">
+<link rel="modulepreload" href="js/app.js?v=44">
+<link rel="modulepreload" href="js/adresses.js?v=4">
 <link rel="modulepreload" href="js/gabarits.js?v=4">
 <link rel="modulepreload" href="js/morph.js?v=3">
+<link rel="modulepreload" href="js/synchro.js?v=1">
 <link rel="preload" href="data/bibles/versions.json" as="fetch" crossorigin>
 <link rel="preload" href="data/bibles/livres.json" as="fetch" crossorigin>
 <link rel="preload" href="data/capsules.json" as="fetch" crossorigin>
@@ -74,13 +75,13 @@
     </div>
     <section class="cap-autres"><h2 class="h2">À découvrir <span class="or">ensuite.</span></h2><div class="grille-vignettes"><a class="vignette" href="/capsules/eirene-paix/">
     <img src="media/affiches/n4-eirene.jpg" alt="" width="216" height="384" loading="lazy">
-    <span class="bas"><span class="grec">εἰρήνη</span><small>PAIX</small></span></a><a class="vignette" href="/capsules/phatne-mangeoire/">
+    <span class="bas"><span class="grec">εἰρήνη</span><small>PAIX</small></span></a><a class="vignette" href="/capsules/skenoo-dresser-sa-tente/">
+    <img src="media/affiches/n5-skenoo.jpg" alt="" width="216" height="384" loading="lazy">
+    <span class="bas"><span class="grec">σκηνόω</span><small>DRESSER SA TENTE</small></span></a><a class="vignette" href="/capsules/phatne-mangeoire/">
     <img src="media/affiches/n2-phatne.jpg" alt="" width="216" height="384" loading="lazy">
     <span class="bas"><span class="grec">φάτνη</span><small>MANGEOIRE</small></span></a><a class="vignette" href="/capsules/euangelizomai-annoncer-une-bonne-nouvelle/">
     <img src="media/affiches/n1-euangelizomai.jpg" alt="" width="216" height="384" loading="lazy">
-    <span class="bas"><span class="grec">εὐαγγελίζομαι</span><small>ANNONCER UNE BONNE NOUVELLE</small></span></a><a class="vignette" href="/capsules/anatole-le-lever-du-soleil/">
-    <img src="media/affiches/av-16-anatole.jpg" alt="" width="216" height="384" loading="lazy">
-    <span class="bas"><span class="grec">ἀνατολή</span><small>LE LEVER DU SOLEIL</small></span></a></div></section>
+    <span class="bas"><span class="grec">εὐαγγελίζομαι</span><small>ANNONCER UNE BONNE NOUVELLE</small></span></a></div></section>
     <nav class="pied-chap cap-pied"><a href="/capsules/phatne-mangeoire/">← <span class="grec">φάτνη</span></a><a href="/capsules/eirene-paix/"><span class="grec">εἰρήνη</span> →</a></nav></div></main>
 <footer class="pied" id="pied">
   <div class="pied-in">
@@ -119,6 +120,6 @@
 <div class="feuille" id="feuille" role="dialog" aria-modal="true" hidden></div>
 <div class="selection" id="selection" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script type="module" src="js/app.js?v=43"></script>
+<script type="module" src="js/app.js?v=44"></script>
 </body>
 </html>

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <base href="/">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: https:; connect-src 'self' https://api.youversion.com; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: https:; connect-src 'self' https://api.youversion.com https://ykeatzepxkqbbfifotei.supabase.co; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Matthieu 7 · Louis Segond 1910 | Un mot de la Bible</title>
 <meta name="description" content="Matthieu 7 en français (Louis Segond 1910) : Sermon sur la montagne (fin). Préceptes divers: — les jugements téméraires, — la paille et la poutre, — les…">
@@ -30,11 +30,12 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preload" href="fonts/anton-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/montserrat-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/site.css?v=34">
-<link rel="modulepreload" href="js/app.js?v=43">
-<link rel="modulepreload" href="js/adresses.js?v=3">
+<link rel="stylesheet" href="css/site.css?v=35">
+<link rel="modulepreload" href="js/app.js?v=44">
+<link rel="modulepreload" href="js/adresses.js?v=4">
 <link rel="modulepreload" href="js/gabarits.js?v=4">
 <link rel="modulepreload" href="js/morph.js?v=3">
+<link rel="modulepreload" href="js/synchro.js?v=1">
 <link rel="preload" href="data/bibles/versions.json" as="fetch" crossorigin>
 <link rel="preload" href="data/bibles/livres.json" as="fetch" crossorigin>
 <link rel="preload" href="data/capsules.json" as="fetch" crossorigin>
@@ -102,6 +103,6 @@
 <div class="feuille" id="feuille" role="dialog" aria-modal="true" hidden></div>
 <div class="selection" id="selection" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script type="module" src="js/app.js?v=43"></script>
+<script type="module" src="js/app.js?v=44"></script>
 </body>
 </html>

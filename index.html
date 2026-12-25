@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <base href="/">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: https:; connect-src 'self' https://api.youversion.com; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: https:; connect-src 'self' https://api.youversion.com https://ykeatzepxkqbbfifotei.supabase.co; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Un mot de la Bible · La Bible en français, mot à mot</title>
 <meta name="description" content="Lisez la Bible dans 16 versions françaises, ouvrez chaque mot en hébreu ou en grec, et découvrez en une minute ce qu’il veut vraiment dire.">
@@ -30,11 +30,12 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preload" href="fonts/anton-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/montserrat-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/site.css?v=34">
-<link rel="modulepreload" href="js/app.js?v=43">
-<link rel="modulepreload" href="js/adresses.js?v=3">
+<link rel="stylesheet" href="css/site.css?v=35">
+<link rel="modulepreload" href="js/app.js?v=44">
+<link rel="modulepreload" href="js/adresses.js?v=4">
 <link rel="modulepreload" href="js/gabarits.js?v=4">
 <link rel="modulepreload" href="js/morph.js?v=3">
+<link rel="modulepreload" href="js/synchro.js?v=1">
 <link rel="preload" href="data/bibles/versions.json" as="fetch" crossorigin>
 <link rel="preload" href="data/bibles/livres.json" as="fetch" crossorigin>
 <link rel="preload" href="data/capsules.json" as="fetch" crossorigin>
@@ -78,21 +79,23 @@
       </div>
       <div class="carte-jour" id="carte-jour">
         <span class="pastille etiquette"><i></i>Le mot du jour</span>
-        <img src="media/affiches/n4-eirene.jpg" alt="εἰρήνη · Paix" width="432" height="768" fetchpriority="high">
-        <a class="jouer" href="/capsules/eirene-paix/" aria-label="Voir la capsule εἰρήνη"><span><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span></a>
-        <div class="legende"><p><b>PAIX</b> · Spécial Noël</p></div>
+        <img src="media/affiches/n5-skenoo.jpg" alt="σκηνόω · Dresser sa tente" width="432" height="768" fetchpriority="high">
+        <a class="jouer" href="/capsules/skenoo-dresser-sa-tente/" aria-label="Voir la capsule σκηνόω"><span><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z" fill="currentColor"/></svg></span></a>
+        <div class="legende"><p><b>DRESSER SA TENTE</b> · Spécial Noël</p></div>
       </div>
     </div>
   </section><div class="chiffres">
     <div><b>16</b><span>versions françaises</span></div>
     <div><b>14 197</b><span>mots hébreux et grecs</span></div>
     <div><b>390 687</b><span>versets à lire et comparer</span></div>
-    <div><b>40</b><span>capsules à voir, 223 à venir</span></div>
+    <div><b>41</b><span>capsules à voir, 222 à venir</span></div>
   </div>
   <section class="section teinte">
     <div class="contenu">
       <div class="tete-rail"><div><span class="surtitre">Les capsules</span><h2 class="h2">Un mot. Une minute.</h2></div><a class="lien-fleche" href="/capsules/">Toutes les capsules</a></div>
-      <div class="rail"><a class="vignette" href="/capsules/eirene-paix/">
+      <div class="rail"><a class="vignette" href="/capsules/skenoo-dresser-sa-tente/">
+    <img src="media/affiches/n5-skenoo.jpg" alt="" width="216" height="384" loading="lazy">
+    <span class="bas"><span class="grec">σκηνόω</span><small>DRESSER SA TENTE</small></span></a><a class="vignette" href="/capsules/eirene-paix/">
     <img src="media/affiches/n4-eirene.jpg" alt="" width="216" height="384" loading="lazy">
     <span class="bas"><span class="grec">εἰρήνη</span><small>PAIX</small></span></a><a class="vignette" href="/capsules/soter-sauveur/">
     <img src="media/affiches/n3-soter.jpg" alt="" width="216" height="384" loading="lazy">
@@ -122,9 +125,7 @@
     <img src="media/affiches/av-07-parthenos.jpg" alt="" width="216" height="384" loading="lazy">
     <span class="bas"><span class="grec">παρθένος</span><small>VIERGE</small></span></a><a class="vignette" href="/capsules/eisakouo-exaucer/">
     <img src="media/affiches/av-06-eisakouo.jpg" alt="" width="216" height="384" loading="lazy">
-    <span class="bas"><span class="grec">εἰσακούω</span><small>EXAUCER</small></span></a><a class="vignette" href="/capsules/euthys-droit/">
-    <img src="media/affiches/av-05-euthus.jpg" alt="" width="216" height="384" loading="lazy">
-    <span class="bas"><span class="grec">εὐθύς</span><small>DROIT</small></span></a></div>
+    <span class="bas"><span class="grec">εἰσακούω</span><small>EXAUCER</small></span></a></div>
     </div>
   </section>
   <section class="section">
@@ -188,6 +189,6 @@
 <div class="feuille" id="feuille" role="dialog" aria-modal="true" hidden></div>
 <div class="selection" id="selection" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script type="module" src="js/app.js?v=43"></script>
+<script type="module" src="js/app.js?v=44"></script>
 </body>
 </html>

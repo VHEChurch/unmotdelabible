@@ -1,0 +1,26 @@
+# Chaque dimanche à 12 h 30 UTC (6 h 30 à Edmonton, 12 h 30 à Abidjan) : la lettre du dimanche.
+# Sans les secrets RESEND_API_KEY et RESEND_SEGMENT, le script ne fait rien.
+name: Lettre du dimanche
+on:
+  schedule:
+    - cron: '30 12 * * 0'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: lettre-du-dimanche
+jobs:
+  lettre:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Envoyer la lettre
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          RESEND_SEGMENT: ${{ secrets.RESEND_SEGMENT }}
+        run: |
+          echo '{"type":"module"}' > package.json
+          node .outils/lettre.mjs .

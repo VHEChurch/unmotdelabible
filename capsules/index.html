@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <base href="/">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: https:; connect-src 'self' https://api.youversion.com; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: https:; connect-src 'self' https://api.youversion.com https://ykeatzepxkqbbfifotei.supabase.co; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Les mots hébreux et grecs de la Bible expliqués en une minute | Un mot de la Bible</title>
-<meta name="description" content="40 capsules vidéo gratuites : un mot hébreu ou grec de la Bible, son sens, un verset et ce qu’il change pour vous.">
+<meta name="description" content="41 capsules vidéo gratuites : un mot hébreu ou grec de la Bible, son sens, un verset et ce qu’il change pour vous.">
 <meta name="theme-color" content="#FBF8F3">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -18,7 +18,7 @@
 <meta property="og:locale" content="fr_FR">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Les mots hébreux et grecs de la Bible expliqués en une minute">
-<meta property="og:description" content="40 capsules vidéo gratuites : un mot hébreu ou grec de la Bible, son sens, un verset et ce qu’il change pour vous.">
+<meta property="og:description" content="41 capsules vidéo gratuites : un mot hébreu ou grec de la Bible, son sens, un verset et ce qu’il change pour vous.">
 <meta property="og:url" content="https://unmotdelabible.com/capsules/">
 <meta property="og:image" content="https://unmotdelabible.com/media/og/accueil.jpg">
 <meta property="og:image:width" content="1200">
@@ -30,11 +30,12 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preload" href="fonts/anton-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/montserrat-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/site.css?v=34">
-<link rel="modulepreload" href="js/app.js?v=43">
-<link rel="modulepreload" href="js/adresses.js?v=3">
+<link rel="stylesheet" href="css/site.css?v=35">
+<link rel="modulepreload" href="js/app.js?v=44">
+<link rel="modulepreload" href="js/adresses.js?v=4">
 <link rel="modulepreload" href="js/gabarits.js?v=4">
 <link rel="modulepreload" href="js/morph.js?v=3">
+<link rel="modulepreload" href="js/synchro.js?v=1">
 <link rel="preload" href="data/bibles/versions.json" as="fetch" crossorigin>
 <link rel="preload" href="data/bibles/livres.json" as="fetch" crossorigin>
 <link rel="preload" href="data/capsules.json" as="fetch" crossorigin>
@@ -59,7 +60,9 @@
   <a class="btn btn-braise tete-don" href="/soutenir/" data-nav="soutenir"><span aria-hidden="true">♥</span> Soutenir</a>
   <button class="tete-menu" id="btn-menu" aria-label="Menu" aria-expanded="false"><span></span><span></span></button>
 </header>
-<main id="app" tabindex="-1" data-fabrique="1"><div class="page"><span class="surtitre">Les capsules</span><h1 class="h2">Un mot. <span class="or">Une minute.</span></h1><p class="chapo">Chaque capsule explique un mot hébreu ou grec : son sens, un verset, et ce qu’il change pour toi. <b>40 capsules à voir</b>, une nouvelle chaque jour, 223 à venir.</p><div class="grille-vignettes"><a class="vignette" href="/capsules/eirene-paix/">
+<main id="app" tabindex="-1" data-fabrique="1"><div class="page"><span class="surtitre">Les capsules</span><h1 class="h2">Un mot. <span class="or">Une minute.</span></h1><p class="chapo">Chaque capsule explique un mot hébreu ou grec : son sens, un verset, et ce qu’il change pour toi. <b>41 capsules à voir</b>, une nouvelle chaque jour, 222 à venir.</p><div class="grille-vignettes"><a class="vignette" href="/capsules/skenoo-dresser-sa-tente/">
+    <img src="media/affiches/n5-skenoo.jpg" alt="" width="216" height="384" loading="lazy">
+    <span class="bas"><span class="grec">σκηνόω</span><small>DRESSER SA TENTE</small></span></a><a class="vignette" href="/capsules/eirene-paix/">
     <img src="media/affiches/n4-eirene.jpg" alt="" width="216" height="384" loading="lazy">
     <span class="bas"><span class="grec">εἰρήνη</span><small>PAIX</small></span></a><a class="vignette" href="/capsules/soter-sauveur/">
     <img src="media/affiches/n3-soter.jpg" alt="" width="216" height="384" loading="lazy">
@@ -177,6 +180,6 @@
 <div class="feuille" id="feuille" role="dialog" aria-modal="true" hidden></div>
 <div class="selection" id="selection" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script type="module" src="js/app.js?v=43"></script>
+<script type="module" src="js/app.js?v=44"></script>
 </body>
 </html>

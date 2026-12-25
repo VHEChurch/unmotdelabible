@@ -39,11 +39,12 @@ export async function pageMaBible(x, rest) {
   const nb = { surlignages: passagesSurlignes(MB).length, notes: Object.keys(MB.notes).length, favoris: Object.keys(MB.fav).length, historique: MB.hist.length };
   x.app.innerHTML = `<div class="page ma-bible">
     <span class="surtitre">Ma Bible</span><h1 class="h2">Ce que la Parole <span class="or">a touché en vous.</span></h1>
-    <p class="chapo">Vos surlignages, vos notes, vos favoris et votre lecture, gardés sur cet appareil, sans compte. Sauvegardez-les dans un fichier pour ne jamais les perdre.</p>
+    <p class="chapo">Vos surlignages, vos notes, vos favoris et votre lecture, gardés sur cet appareil, sans compte. Pour les retrouver sur un autre appareil, ouvrez un compte facultatif, ou sauvegardez-les dans un fichier.</p>
     <div class="mb-cartes">
       <a class="mb-carte" href="#/plan">${ic('plan', 26)}<span><b>${plan ? esc(plan.titre) : 'Plan de lecture'}</b><small>${plan ? 'Continuer mon plan' : 'Créer mon plan, à mon rythme'}</small></span></a>
       <a class="mb-carte" href="#/meditation/carnet">${ic('meditation', 26)}<span><b>Carnet de méditation</b><small>${carnet.length ? `${carnet.length} méditation${carnet.length > 1 ? 's' : ''}` : 'Vos méditations guidées'}</small></span></a>
       <a class="mb-carte" href="#/parcours">${ic('nt', 26)}<span><b>Parcours guidés</b><small>${x.parcoursEnCours() || 'Découvrir Jésus en 7 jours'}</small></span></a>
+      <a class="mb-carte" href="#/compte">${ic('bouclier', 26)}<span><b>Mes appareils</b><small>${localStorage.getItem('umb-session') ? 'Synchronisé avec mon compte' : 'Retrouver Ma Bible partout'}</small></span></a>
       <button class="mb-carte" id="mb-sauver">${ic('copier', 26)}<span><b>Sauvegarder</b><small>${MB.export ? 'Dernière sauvegarde : ' + dateFr(MB.export) : 'Jamais sauvegardé'}</small></span></button>
     </div>
     <div class="puces-filtre mb-onglets">${[['surlignages', 'Surlignages'], ['notes', 'Notes'], ['favoris', 'Favoris'], ['historique', 'Historique']].map(([k, t]) => `<button data-o="${k}" aria-pressed="${k === onglet}">${t} <span class="nb">${nb[k]}</span></button>`).join('')}</div>
@@ -123,6 +124,8 @@ function vide(x, o) {
 }
 
 // ---------- sauvegarde ----------
+// propres à l'appareil : jamais dans une sauvegarde, jamais effacés par une restauration
+const PROPRES = ['umb-install-vu', 'umb-ecoute-place', 'umb-session', 'umb-synchro', 'umb-banc', 'umb-banc-serveur'];
 async function audiosMed(x) {
   try {
     const db = await x.idbMed();
@@ -139,7 +142,7 @@ const depuisB64 = (s, type) => { const bin = atob(s); const u = new Uint8Array(b
 async function exporter(x, avecAudio) {
   x.MB.export = new Date().toISOString(); x.sauverMB();
   const donnees = {};
-  for (const k of Object.keys(localStorage)) if (k.startsWith('umb-') && !['umb-install-vu', 'umb-ecoute-place'].includes(k)) donnees[k] = localStorage.getItem(k);
+  for (const k of Object.keys(localStorage)) if (k.startsWith('umb-') && !PROPRES.includes(k)) donnees[k] = localStorage.getItem(k);
   const f = { app: 'unmotdelabible', format: 1, date: x.MB.export, donnees, audios: avecAudio ? await audiosMed(x) : {} };
   const blob = new Blob([JSON.stringify(f)], { type: 'application/json' });
   const nom = `ma-bible-${x.MB.export.slice(0, 10)}.json`;
@@ -167,8 +170,8 @@ async function importer(x, fichier) {
   x.$('#im-non', fe).onclick = x.fermerFeuille;
   const audios = async () => { try { const db = await x.idbMed(); const tr = db.transaction('audio', 'readwrite'); for (const [k, a] of Object.entries(f.audios ?? {})) tr.objectStore('audio').put(depuisB64(a.b64, a.type), k); await new Promise((ok) => { tr.oncomplete = tr.onerror = ok; }); } catch { /* pas d'enregistrement */ } };
   x.$('#im-remplacer', fe).onclick = async () => {
-    for (const k of Object.keys(localStorage)) if (k.startsWith('umb-') && k in f.donnees === false && !['umb-install-vu', 'umb-ecoute-place'].includes(k)) localStorage.removeItem(k);
-    for (const [k, v] of Object.entries(f.donnees)) if (k.startsWith('umb-')) localStorage.setItem(k, v);
+    for (const k of Object.keys(localStorage)) if (k.startsWith('umb-') && k in f.donnees === false && !PROPRES.includes(k)) localStorage.removeItem(k);
+    for (const [k, v] of Object.entries(f.donnees)) if (k.startsWith('umb-') && !PROPRES.includes(k)) localStorage.setItem(k, v);
     await audios(); location.reload();
   };
   x.$('#im-ajouter', fe).onclick = async () => {

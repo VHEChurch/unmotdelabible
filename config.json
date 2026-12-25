@@ -1,3 +1,8 @@
 {
-  "youversion": "JAvlG6Ayx6GJklqLSiqBGv5bNI25RuENkXG7qvHsrHz1AEiR"
+  "youversion": "JAvlG6Ayx6GJklqLSiqBGv5bNI25RuENkXG7qvHsrHz1AEiR",
+  "supabase": {
+    "url": "https://ykeatzepxkqbbfifotei.supabase.co",
+    "cle": "sb_publishable_oCctQKs_TGXiU9qHmTwPCg_mMxsgkMe",
+    "lettre": false
+  }
 }
