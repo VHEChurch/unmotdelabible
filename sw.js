@@ -2,7 +2,7 @@
 // Rend le site installable et lisible hors connexion pour les Bibles libres déjà ouvertes.
 // Rien de ce qui vient d'un autre site n'est gardé : la Bible du Semeur et l'audio YouVersion
 // sont toujours demandés en direct (exigence de Biblica et de YouVersion).
-const VERSION = 'umb-2026-12-25b';
+const VERSION = 'umb-2026-12-25c';
 // Les chapitres et le lexique déjà ouverts sont gardés à part : une nouvelle version du site ne les efface pas.
 const TEXTES = 'umb-textes-1';
 const estTexte = (u) => /\/data\/(bibles\/[^/]+|strong)\/[^/]+$/.test(u.pathname);

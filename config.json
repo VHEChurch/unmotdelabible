@@ -3,6 +3,7 @@
   "supabase": {
     "url": "https://ykeatzepxkqbbfifotei.supabase.co",
     "cle": "sb_publishable_oCctQKs_TGXiU9qHmTwPCg_mMxsgkMe",
-    "lettre": false
+    "lettre": false,
+    "google": true
   }
 }
